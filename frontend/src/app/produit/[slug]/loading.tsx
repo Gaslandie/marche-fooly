@@ -21,7 +21,7 @@
 
 export default function ProduitLoading() {
   return (
-    <section className="container py-5" aria-busy="true">
+    <section className="container py-5" style={{ minHeight: "100svh" }} aria-busy="true">
       <p className="text-secondary fw-semibold mb-4">
         <i className="bi bi-arrow-repeat me-2" aria-hidden="true"></i>
         Chargement du produit…
@@ -31,7 +31,7 @@ export default function ProduitLoading() {
         <div className="col-lg-6">
           <span
             className="placeholder col-12 d-block rounded-3 placeholder-glow"
-            style={{ height: "320px" }}
+            style={{ aspectRatio: "4 / 3" }}
           ></span>
         </div>
 

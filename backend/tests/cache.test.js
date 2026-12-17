@@ -32,6 +32,8 @@ const Product = require("../src/models/Product");
 const { signAuthToken } = require("../src/utils/jwt");
 
 test("cache HTTP : données privées exclues, images versionnées réutilisées", async (t) => {
+  t.mock.method(require("../src/models/SellerProfile"), "exists", async () => ({ _id: fileId }));
+  t.mock.method(require("../src/models/Category"), "distinct", async () => [fileId]);
   const originalExists = Product.exists;
   Product.exists = async () => ({ _id: fileId });
   t.after(() => { Product.exists = originalExists; });

@@ -75,7 +75,7 @@ export default function WishlistToolbar({ products }: Props) {
     {visible.length > 0 ? (
       <div className="row g-4">
         {visible.map((product) => (
-          <div key={product.slug} className="col-sm-6 col-xl-4">
+          <div key={product.productId} className="col-sm-6 col-xl-4">
             <WishlistItem product={product} />
           </div>
         ))}

@@ -127,6 +127,7 @@ const toAdminProduct = (doc) => ({
   price: doc.price,
   currency: doc.currency,
   stockQuantity: doc.stockQuantity,
+  deliveryFee: doc.isFreeDelivery ? 0 : doc.deliveryFee ?? 0,
   status: doc.status,
   isFeatured: !!doc.isFeatured,
   category: refShape(doc.category, categoryCardShape),
@@ -160,7 +161,7 @@ const listUsers = async (req, res, next) => {
     const [items, total] = await Promise.all([
       User.find(filter)
         .select("-passwordHash")
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
         .limit(limit),
       User.countDocuments(filter),
@@ -187,7 +188,7 @@ const listSellers = async (req, res, next) => {
 
     const [items, total] = await Promise.all([
       SellerProfile.find(filter)
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
         .limit(limit)
         .populate("user", "firstName lastName email"),
@@ -336,7 +337,7 @@ const listProducts = async (req, res, next) => {
 
     const [items, total] = await Promise.all([
       Product.find(filter)
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
         .limit(limit)
         .populate("category", "name slug")
@@ -365,7 +366,7 @@ const listOrders = async (req, res, next) => {
 
     const [items, total] = await Promise.all([
       Order.find(filter)
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
         .limit(limit)
         .populate("seller", "storeName slug"),

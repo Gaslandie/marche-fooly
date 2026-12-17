@@ -20,7 +20,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import CheckoutForm from "@/components/checkout/CheckoutForm";
-import OrderSummary from "@/components/checkout/OrderSummary";
 import { getCurrentUser } from "@/lib/auth";
 import styles from "@/styles/checkout.module.css";
 import catalogStyles from "@/styles/catalog.module.css";
@@ -91,14 +90,7 @@ export default async function CheckoutPage() {
       {/* ── Checkout content ──────────────────────────────────────── */}
       <section className={styles.checkoutPage}>
         <div className="container">
-          <div className="row g-4 align-items-start">
-            <div className="col-lg-8">
-              <CheckoutForm user={user} />
-            </div>
-            <div className="col-lg-4">
-              <OrderSummary />
-            </div>
-          </div>
+          <CheckoutForm user={user} />
         </div>
       </section>
     </>

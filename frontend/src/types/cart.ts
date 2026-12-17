@@ -44,6 +44,7 @@ export type CartLine = {
    * clients n'en ont pas — on retombe alors sur `icon`.
    */
   imageUrl?: string;
+  stock?: number;
   price: number;
   currency: CurrencyCode;
   quantity: number;
@@ -52,6 +53,7 @@ export type CartLine = {
 /** État complet du panier. */
 export type CartState = {
   lines: CartLine[];
+  attemptId?: string;
 };
 
 /** Payload de `addItem()` — quantité optionnelle (défaut 1). */

@@ -1,3 +1,4 @@
+import Pagination, { pageNumber, type ListProps } from "@/components/common/Pagination";
 /**
  * Route: app/vendeur/page
  *
@@ -70,7 +71,8 @@ function InfoScreen({
   );
 }
 
-export default async function VendeurPage() {
+export default async function VendeurPage({ searchParams }: ListProps) {
+  const page = pageNumber((await searchParams).page);
   const user = await getCurrentUser();
   if (!user) {
     redirect("/mon-compte");
@@ -154,26 +156,18 @@ export default async function VendeurPage() {
   }
 
   // ── Profil approved : dashboard complet ──────────────────────────
-  const products = await getSellerProducts(profile.slug);
-  const ordersResult = await getSellerOrders();
-  const orders = ordersResult?.items ?? [];
-
-  const totalStock = products.reduce((sum, p) => sum + (p.stockQuantity || 0), 0);
-  const ordersReceived = orders.length;
-  const pendingOrders = orders.filter((o) => o.status === "pending").length;
-  const revenueDelivered = orders
-    .filter((o) => o.status === "delivered")
-    .reduce((sum, o) => sum + o.totalAmount, 0);
-
+  const [catalog, ordersResult] = await Promise.all([
+    getSellerProducts(profile.slug, page), getSellerOrders(1, true),
+  ]);
   const stats = [
-    { icon: "bi bi-box-seam", label: "Produits", value: products.length },
-    { icon: "bi bi-stack", label: "Stock total", value: totalStock },
-    { icon: "bi bi-receipt", label: "Commandes reçues", value: ordersReceived },
-    { icon: "bi bi-hourglass", label: "En attente", value: pendingOrders },
+    { icon: "bi bi-box-seam", label: "Produits", value: catalog?.pagination.total ?? "—" },
+    { icon: "bi bi-stack", label: "Stock total", value: catalog?.totalStock ?? "—" },
+    { icon: "bi bi-receipt", label: "Commandes reçues", value: ordersResult?.pagination.total ?? "—" },
+    { icon: "bi bi-hourglass", label: "En attente", value: ordersResult?.summary?.pending ?? "—" },
     {
       icon: "bi bi-cash-stack",
       label: "CA livré",
-      value: formatPrice(revenueDelivered, "GNF"),
+      value: ordersResult?.summary ? formatPrice(ordersResult.summary.delivered, "GNF") : "—",
     },
   ];
 
@@ -233,7 +227,9 @@ export default async function VendeurPage() {
 
       {/* Liste des produits */}
       <h2 className="h5 fw-bold mb-3">Mes produits</h2>
-      <SellerProductList products={products} />
+      {catalog ? <SellerProductList products={catalog.items} /> :
+        <p role="alert">Le catalogue est temporairement indisponible.</p>}
+      <Pagination path="/vendeur" pagination={catalog?.pagination} />
 
       {!ordersResult && (
         <p className="text-secondary small mt-3">

@@ -86,6 +86,13 @@ call() {
   local method="$1" path="$2" token="$3" data="$4"
   local headers=(-H "Content-Type: application/json")
   if [ -n "$token" ]; then headers+=(-H "Authorization: Bearer ${token}"); fi
+  if [ "$method" = "POST" ] && [ "$path" = "/api/orders" ] && [ -n "$token" ]; then
+    local quote mode quote_id
+    quote="$(curl -sS "${headers[@]}" --data "$(jq -c '{items}' <<<"$data")" "${BASE_URL}/api/orders/quote")"
+    mode="$(jq -r '.fulfillmentMethod' <<<"$data")"
+    quote_id="$(jq -r --arg mode "$mode" '.data.quote[$mode] // ("0" * 64)' <<<"$quote")"
+    data="$(jq -c --arg q "$quote_id" --arg key "$(node -p 'crypto.randomUUID()')" '. + {quoteId:$q,attemptId:$key}' <<<"$data")"
+  fi
   local args=(-sS -o /tmp/ord_smoke_body.json -w "%{http_code}" -X "$method")
   if [ -n "$data" ]; then args+=(--data "$data"); fi
   CODE="$(curl "${args[@]}" "${headers[@]}" "${BASE_URL}${path}")"
@@ -280,51 +287,51 @@ fi
 echo "       (CMD1=${CMD1_REF}, total=${CMD1_TOTAL} GNF)"
 
 # --- 7) items vide -> 422 ---------------------------------------------------
-call POST "/api/orders" "$TOKEN_C" '{"items":[],"paymentMethod":"cash_on_delivery","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
+call POST "/api/orders" "$TOKEN_C" '{"items":[],"paymentMethod":"pay_on_pickup","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
 expect_status 7 422 "$CODE" "$RESP"
 
 # --- 8) product inexistant -> 422 ------------------------------------------
-call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"000000000000000000000000","quantity":1}],"paymentMethod":"cash_on_delivery","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
+call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"000000000000000000000000","quantity":1}],"paymentMethod":"pay_on_pickup","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
 expect_status 8 422 "$CODE" "$RESP"
 
 # --- 9) product archived -> 422 --------------------------------------------
-call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${AARCH_ID}"'","quantity":1}],"paymentMethod":"cash_on_delivery","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
+call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${AARCH_ID}"'","quantity":1}],"paymentMethod":"pay_on_pickup","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
 expect_status 9 422 "$CODE" "$RESP"
 
 # --- 10) product out_of_stock -> 422 ---------------------------------------
-call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${AOOS_ID}"'","quantity":1}],"paymentMethod":"cash_on_delivery","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
+call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${AOOS_ID}"'","quantity":1}],"paymentMethod":"pay_on_pickup","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
 expect_status 10 422 "$CODE" "$RESP"
 
 # --- 11) quantity > stock -> 422 -------------------------------------------
-call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":99}],"paymentMethod":"cash_on_delivery","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
+call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":99}],"paymentMethod":"pay_on_pickup","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
 expect_status 11 422 "$CODE" "$RESP"
 
 # --- 12) quantity=0 -> 422 --------------------------------------------------
-call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":0}],"paymentMethod":"cash_on_delivery","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
+call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":0}],"paymentMethod":"pay_on_pickup","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
 expect_status 12 422 "$CODE" "$RESP"
 
 # --- 13) quantity decimale -> 422 ------------------------------------------
-call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":1.5}],"paymentMethod":"cash_on_delivery","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
+call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":1.5}],"paymentMethod":"pay_on_pickup","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
 expect_status 13 422 "$CODE" "$RESP"
 
 # --- 14) multi-vendeur (A + B) -> 422 --------------------------------------
-call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":1},{"product":"'"${B1_ID}"'","quantity":1}],"paymentMethod":"cash_on_delivery","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
+call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":1},{"product":"'"${B1_ID}"'","quantity":1}],"paymentMethod":"pay_on_pickup","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
 expect_status 14 422 "$CODE" "$RESP"
 
 # --- 15) totalAmount dans body -> 422 (forbidden) --------------------------
-call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":1}],"paymentMethod":"cash_on_delivery","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'","totalAmount":1}'
+call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":1}],"paymentMethod":"pay_on_pickup","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'","totalAmount":1}'
 expect_status 15 422 "$CODE" "$RESP"
 
 # --- 16) seller dans body -> 422 -------------------------------------------
-call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":1}],"paymentMethod":"cash_on_delivery","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'","seller":"000000000000000000000000"}'
+call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":1}],"paymentMethod":"pay_on_pickup","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'","seller":"000000000000000000000000"}'
 expect_status 16 422 "$CODE" "$RESP"
 
 # --- 17) reference dans body -> 422 ----------------------------------------
-call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":1}],"paymentMethod":"cash_on_delivery","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'","reference":"ORD-20260101-AAAAA"}'
+call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":1}],"paymentMethod":"pay_on_pickup","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'","reference":"ORD-20260101-AAAAA"}'
 expect_status 17 422 "$CODE" "$RESP"
 
 # --- 18) items[*].unitPrice dans body -> 422 -------------------------------
-call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":1,"unitPrice":1}],"paymentMethod":"cash_on_delivery","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
+call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":1,"unitPrice":1}],"paymentMethod":"pay_on_pickup","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
 expect_status 18 422 "$CODE" "$RESP"
 
 # --- 19) paymentMethod invalide -> 422 -------------------------------------
@@ -336,7 +343,7 @@ call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantit
 expect_status 20 422 "$CODE" "$RESP"
 
 # --- 21) customerPhone invalide -> 422 -------------------------------------
-call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":1}],"paymentMethod":"cash_on_delivery","fulfillmentMethod":"seller_pickup","customerPhone":"abc"}'
+call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${A1_ID}"'","quantity":1}],"paymentMethod":"pay_on_pickup","fulfillmentMethod":"seller_pickup","customerPhone":"abc"}'
 expect_status 21 422 "$CODE" "$RESP"
 
 # --- 22) GET /mine par customer -> CMD1 visible ----------------------------
@@ -430,7 +437,7 @@ expect_status 39 422 "$CODE" "$RESP"
 
 # --- 40) Test compensation stock via cancel d'une CMD2 ---------------------
 # Etat actuel AFREE: stock=5. On commande 2 -> stock=3. Cancel -> stock=5.
-call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${AFREE_ID}"'","quantity":2}],"paymentMethod":"cash_on_delivery","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
+call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${AFREE_ID}"'","quantity":2}],"paymentMethod":"pay_on_pickup","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
 expect_status 40 201 "$CODE" "$RESP"
 CMD2_REF="$(echo "$RESP" | jq -r '.data.order.reference')"
 CMD2_DELIV="$(echo "$RESP" | jq -r '.data.order.deliveryFee')"
@@ -471,7 +478,7 @@ echo "OK 42 (stock AFREE restitue: ${STOCK_AFTER_CANCEL})"
 # --- 43) Annulation par le CUSTOMER apres confirmation/expedition ----------
 # Regle metier (decision cliente, 22/09/2026): l'acheteur peut annuler tant
 # que la commande n'est pas livree (pending, confirmed, preparing, shipped).
-call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${AFREE_ID}"'","quantity":2}],"paymentMethod":"cash_on_delivery","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
+call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${AFREE_ID}"'","quantity":2}],"paymentMethod":"pay_on_pickup","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
 expect_status 43 201 "$CODE" "$RESP"
 CMD3_REF="$(echo "$RESP" | jq -r '.data.order.reference')"
 
@@ -509,7 +516,7 @@ echo "OK 45 (stock AFREE restitue apres cancel client post-expedition: ${STOCK_A
 # --- 46) Cancel par le SELLER d'une commande EXPEDIEE -> 200 ---------------
 # Le vendeur garde lui aussi l'annulation jusqu'a la livraison (probleme
 # de logistique, intemperies... — decision cliente du 22/09/2026).
-call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${AFREE_ID}"'","quantity":2}],"paymentMethod":"cash_on_delivery","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
+call POST "/api/orders" "$TOKEN_C" '{"items":[{"product":"'"${AFREE_ID}"'","quantity":2}],"paymentMethod":"pay_on_pickup","fulfillmentMethod":"seller_pickup","customerPhone":"'"${PHONE_C}"'"}'
 expect_status 46 201 "$CODE" "$RESP"
 CMD4_REF="$(echo "$RESP" | jq -r '.data.order.reference')"
 

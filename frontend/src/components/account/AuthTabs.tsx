@@ -37,6 +37,7 @@
 
 import { useId, useRef, useState } from "react";
 import Link from "next/link";
+import { CART_STORAGE_KEY } from "@/lib/cart";
 import { useRouter, useSearchParams } from "next/navigation";
 import styles from "@/styles/account.module.css";
 
@@ -151,7 +152,18 @@ export default function AuthTabs() {
       : "/mon-compte";
 
   /** Redirige vers la destination locale et force la relecture serveur. */
-  function goToAccount() {
+  function goToAccount(accountId?: string) {
+    // Seul le compte qui vient de se connecter récupère le panier de
+    // l'onglet. Une reconnexion ultérieure ne le transmet pas à un tiers.
+    if (accountId) {
+      try {
+        const cart = sessionStorage.getItem(CART_STORAGE_KEY);
+        if (cart) {
+          sessionStorage.setItem(CART_STORAGE_KEY + ":pending:" + accountId, cart);
+          sessionStorage.removeItem(CART_STORAGE_KEY);
+        }
+      } catch { /* Le stockage privé peut être désactivé. */ }
+    }
     router.push(returnPath);
     router.refresh();
   }
@@ -178,7 +190,7 @@ export default function AuthTabs() {
 
       setLoginStatus("success");
       setLoginMessage(body?.message ?? "Connexion réussie.");
-      goToAccount();
+      goToAccount(body?.user?.id);
     } catch {
       setLoginStatus("error");
       setLoginMessage("Une erreur réseau est survenue. Réessayez.");
@@ -232,7 +244,7 @@ export default function AuthTabs() {
 
       setRegisterStatus("success");
       setRegisterMessage(body?.message ?? "Compte créé avec succès.");
-      goToAccount();
+      goToAccount(body?.user?.id);
     } catch {
       setRegisterStatus("error");
       setRegisterMessage("Une erreur réseau est survenue. Réessayez.");
@@ -542,10 +554,10 @@ export default function AuthTabs() {
               />
               <label className="form-check-label text-secondary small" htmlFor="cgu">
                 J&apos;accepte les{" "}
-                <span style={{ color: "var(--mf-orange-text)", fontWeight: 600 }}>
+                <Link href="/conditions" target="_blank" rel="noopener" className="fw-semibold">
                   conditions d&apos;utilisation
-                </span>{" "}
-                de Marché Fooly.
+                </Link>{" "}de Marché Fooly.
+                {" "}<Link href="/conditions#donnees" target="_blank" rel="noopener">Utilisation de mes données</Link>
               </label>
             </div>
 

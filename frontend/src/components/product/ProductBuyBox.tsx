@@ -62,7 +62,8 @@ export default function ProductBuyBox({ product }: Props) {
 
   // Sans choix de l'utilisateur, on affiche ce qui est au panier
   // (au moins 1, pour que le sélecteur reste utilisable).
-  const quantity = draft ?? (inCartQty > 0 ? inCartQty : 1);
+  const max = Math.max(1, Math.min(100, product.stockQuantity));
+  const quantity = Math.min(max, draft ?? (inCartQty > 0 ? inCartQty : 1));
 
   return (
     <>
@@ -70,7 +71,7 @@ export default function ProductBuyBox({ product }: Props) {
       <div className="d-flex flex-wrap align-items-end gap-3 mb-3">
         <div>
           <label className="form-label fw-bold d-block">Quantité</label>
-          <QuantitySelector value={quantity} onChange={setDraft} max={100} />
+          <QuantitySelector value={quantity} onChange={setDraft} max={max} />
         </div>
         <div className="flex-grow-1">
           <AddToCartButton

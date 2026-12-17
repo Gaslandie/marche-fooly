@@ -24,6 +24,7 @@ export default function ProductSort({ total, summary, sort, view }: ProductSortP
 
   const updateParam = (key: string, value: string) => {
     const params = new URLSearchParams(searchParams.toString());
+    if (key === "sort") params.delete("page");
 
     if (!value || (key === "sort" && value === "recommended") || (key === "view" && value === "grid")) {
       params.delete(key);

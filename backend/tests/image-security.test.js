@@ -137,8 +137,9 @@ test("photos privées : propriétaire, équipe, autre compte, publication et ré
       return actual != null && (value instanceof RegExp ? value.test(String(actual)) : String(actual) === String(value));
     })) && (!query.status || query.status.$in.includes(product.status));
   t.mock.method(User, "findById", async id => users.find(user => String(user._id) === String(id)));
+  t.mock.method(require("../src/models/Category"), "distinct", async () => [sellerId]);
   t.mock.method(Product, "exists", async query => matchesReference(query) ? { _id: sellerId } : null);
-  t.mock.method(SellerProfile, "exists", async query => String(query._id) === sellerId && String(query.user) === String(profile.user) && profile.status === query.status ? { _id: sellerId } : null);
+  t.mock.method(SellerProfile, "exists", async query => String(query._id) === sellerId && (!query.user || String(query.user) === String(profile.user)) && profile.status === query.status ? { _id: sellerId } : null);
   t.mock.method(SellerProfile, "findOne", async query => String(query.user) === String(profile.user) && profile.status === query.status ? profile : null);
   const server = app.listen(0, "127.0.0.1");
   await new Promise(resolve => server.once("listening", resolve));
@@ -174,6 +175,9 @@ test("photos privées : propriétaire, équipe, autre compte, publication et ré
   assert.equal((await get(null)).status, 404, "un format actif n'est pas autorisé");
   file.metadata.mimeType = "image/webp";
   assert.equal((await get(null)).status, 200, "fichier MongoDB 7 avec mimeType dans metadata");
+  profile.status = "suspended";
+  assert.equal((await get(null)).status, 401, "la suspension retire aussi les images du catalogue public");
+  profile.status = "approved";
   product.status = "out_of_stock";
   assert.equal((await get(null)).status, 200);
   product.status = "archived";

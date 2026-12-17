@@ -42,6 +42,7 @@ export default function AdminProductsTable({
               <th scope="col">Produit</th>
               <th scope="col">Vendeur</th>
               <th scope="col">Prix</th>
+              <th scope="col">Livraison</th>
               <th scope="col">Stock</th>
               <th scope="col">Statut</th>
             </tr>
@@ -57,6 +58,12 @@ export default function AdminProductsTable({
                   <td className="fw-semibold">{p.name}</td>
                   <td>{sellerName(p.seller)}</td>
                   <td>{formatPrice(p.price, p.currency)}</td>
+                  <td>
+                    {p.deliveryFee === undefined ? "—" : formatPrice(p.deliveryFee, p.currency)}
+                    {p.deliveryFee !== undefined && p.deliveryFee > 0 && p.deliveryFee >= p.price && (
+                      <span className="d-block text-warning-emphasis small">Tarif à vérifier</span>
+                    )}
+                  </td>
                   <td>{p.stockQuantity}</td>
                   <td>
                     <span className={`badge rounded-pill ${badge.cls}`}>

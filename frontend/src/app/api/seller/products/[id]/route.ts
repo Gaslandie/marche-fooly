@@ -57,6 +57,7 @@ export async function PATCH(request: Request, ctx: RouteContext) {
   }
 
   const payload = sanitizeSellerProductInput(raw, { isCreate: false });
+  const revision = request.headers.get("if-match");
 
   let result: { status: number; ok: boolean; body: unknown };
   try {
@@ -65,6 +66,7 @@ export async function PATCH(request: Request, ctx: RouteContext) {
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
+        ...(revision ? { "If-Match": revision } : {}),
       },
       body: JSON.stringify(payload),
     });

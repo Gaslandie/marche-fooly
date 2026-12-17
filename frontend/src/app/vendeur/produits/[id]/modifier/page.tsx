@@ -124,8 +124,8 @@ export default async function ModifierProduitPage({ params }: PageProps) {
   if (!profile || profile.status !== "approved") redirect("/vendeur");
 
   const { id } = await params;
-  const products = await getSellerProducts(profile.slug);
-  const product = products.find((p) => p.id === id);
+  const products = await getSellerProducts(profile.slug, 1, id);
+  const product = products?.items.find((p) => p.id === id);
   if (!product) notFound();
 
   const categories = await getCategoryOptions();
@@ -150,6 +150,7 @@ export default async function ModifierProduitPage({ params }: PageProps) {
           <SellerProductForm
             mode="edit"
             productId={product.id}
+            updatedAt={product.updatedAt}
             categories={categories}
             initial={toFormValues(product)}
           />

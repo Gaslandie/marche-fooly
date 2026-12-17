@@ -9,7 +9,7 @@
 
 const Favorite = require("../models/Favorite");
 const Product = require("../models/Product");
-const { PUBLIC_PRODUCT_STATUSES } = require("../validators/productValidators");
+const { publicProducts } = require("../services/publicCatalog");
 
 const serializeRef = (value, populatedShape) => {
   if (!value) return null;
@@ -43,6 +43,7 @@ const toPublicProduct = (doc) => ({
   sku: doc.sku || "",
   images: (doc.images || []).map((img) => ({
     url: img.url,
+    thumbUrl: img.thumbUrl,
     altText: img.altText || "",
     sortOrder: img.sortOrder || 0,
     isPrimary: !!img.isPrimary,
@@ -71,10 +72,10 @@ const toPublicFavorite = (favorite, product) => ({
   updatedAt: favorite.updatedAt,
 });
 
-const findPublicProduct = (productId) =>
+const findPublicProduct = async (productId) =>
   Product.findOne({
     _id: productId,
-    status: { $in: PUBLIC_PRODUCT_STATUSES },
+    ...await publicProducts(),
   })
     .populate("category", "name slug")
     .populate("seller", "storeName slug");
@@ -87,6 +88,7 @@ const listMine = async (req, res, next) => {
     const limit = parseInt(req.query.limit, 10) || 50;
     const skip = (page - 1) * limit;
 
+    const filter = await publicProducts();
     const [result] = await Favorite.aggregate([
       { $match: { user: req.user._id } },
       {
@@ -98,8 +100,8 @@ const listMine = async (req, res, next) => {
         },
       },
       { $unwind: "$productDoc" },
-      { $match: { "productDoc.status": { $in: PUBLIC_PRODUCT_STATUSES } } },
-      { $sort: { createdAt: -1 } },
+      { $match: { "productDoc.status": filter.status, "productDoc.seller": filter.seller, "productDoc.category": filter.category } },
+      { $sort: { createdAt: -1, _id: -1 } },
       {
         $facet: {
           items: [
@@ -123,7 +125,7 @@ const listMine = async (req, res, next) => {
     const productIds = rows.map((row) => row.product);
     const products = await Product.find({
       _id: { $in: productIds },
-      status: { $in: PUBLIC_PRODUCT_STATUSES },
+      ...filter,
     })
       .populate("category", "name slug")
       .populate("seller", "storeName slug");

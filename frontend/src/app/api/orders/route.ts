@@ -21,7 +21,7 @@
  *
  * Règles métier :
  *   - Le client envoie strictement le payload accepté par le backend :
- *       { items, paymentMethod, fulfillmentMethod, customerPhone,
+ *       { attemptId, quoteId, accountId, items, paymentMethod, fulfillmentMethod, customerPhone,
  *         shippingAddress?, notes? }
  *     Le backend recalcule prix, vendeur, stock, total — c'est la
  *     seule source de vérité.
@@ -104,6 +104,6 @@ export async function POST(request: Request) {
       message: body?.message ?? "Commande créée",
       order: body?.data?.order ?? null,
     },
-    { status: 201 },
+    { status: result.status },
   );
 }

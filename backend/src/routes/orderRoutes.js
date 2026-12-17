@@ -93,6 +93,7 @@
 const express = require("express");
 
 const {
+  quote,
   create,
   listMine,
   statsMine,
@@ -106,6 +107,7 @@ const {
 } = require("../middlewares/requireApprovedSeller");
 const { runValidators } = require("../middlewares/validate");
 const {
+  quoteValidators,
   createOrderValidators,
   updateOrderStatusValidators,
   paramReferenceValidator,
@@ -113,6 +115,13 @@ const {
 } = require("../validators/orderValidators");
 
 const router = express.Router();
+
+router.post(
+  "/quote",
+  runValidators(quoteValidators),
+  (req, res, next) => req.body.attemptId ? authenticate(req, res, next) : next(),
+  quote,
+);
 
 // --- Routes "static" d'abord (POST /, GET /mine, GET /seller) ---
 

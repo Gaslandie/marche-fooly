@@ -35,7 +35,7 @@
 import { backendJson, readAuthToken } from "@/lib/auth";
 import { resolveApiMediaUrl } from "@/lib/api";
 import type { OrderPagination, PublicOrder } from "@/lib/orders";
-import type { ApiProduct } from "@/types/api";
+import type { ApiListData, ApiProduct } from "@/types/api";
 
 /* ──────────────────────────────────────────────────────────────────
  * Profil vendeur
@@ -102,19 +102,22 @@ export async function getMySellerProfile(): Promise<SellerProfile | null> {
  * Récupère les produits PUBLICS d'un vendeur (active/out_of_stock).
  * Route publique : aucun token requis. Les draft/archived ne remontent
  * pas (limite MVP).
- * @returns tableau (vide en cas d'échec).
+ * Une panne renvoie null afin de ne pas afficher un stock nul par erreur.
  */
 export async function getSellerProducts(
   sellerSlug: string,
-): Promise<ApiProduct[]> {
+  page = 1,
+  id?: string,
+): Promise<(ApiListData<ApiProduct> & { totalStock?: number }) | null> {
   try {
     const result = await backendJson(
-      `/api/products?seller=${encodeURIComponent(sellerSlug)}&limit=100`,
+      `/api/products?seller=${encodeURIComponent(sellerSlug)}&limit=50&page=${page}${id ? "&id=" + encodeURIComponent(id) : ""}`,
       { method: "GET" },
     );
-    if (!result.ok) return [];
-    const body = result.body as { data?: { items?: ApiProduct[] } } | null;
-    return (body?.data?.items ?? []).map((product) => ({
+    if (!result.ok) return null;
+    const body = result.body as { data?: ApiListData<ApiProduct> & { totalStock?: number } } | null;
+    if (!body?.data || !Array.isArray(body.data.items)) return null;
+    const items = body.data.items.map((product) => ({
       ...product,
       coverImageUrl: resolveApiMediaUrl(product.coverImageUrl),
       coverImage: product.coverImage
@@ -130,8 +133,9 @@ export async function getSellerProducts(
         thumbUrl: resolveApiMediaUrl(image.thumbUrl || image.url),
       })),
     }));
+    return { ...body.data, items };
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -142,17 +146,18 @@ export async function getSellerProducts(
 export type SellerOrdersResult = {
   items: PublicOrder[];
   pagination: OrderPagination;
+  summary?: { pending: number; delivered: number };
 };
 
 /**
  * Récupère les commandes reçues par le vendeur connecté (approved).
  * @returns { items, pagination } ou `null` (token absent, 403, panne...).
  */
-export async function getSellerOrders(): Promise<SellerOrdersResult | null> {
+export async function getSellerOrders(page = 1, summary = false): Promise<SellerOrdersResult | null> {
   const token = await readAuthToken();
   if (!token) return null;
   try {
-    const result = await backendJson("/api/orders/seller?limit=100", {
+    const result = await backendJson(`/api/orders/seller?limit=${summary ? 1 : 50}&page=${page}${summary ? "&summary=1" : ""}`, {
       method: "GET",
       headers: { Authorization: `Bearer ${token}` },
     });

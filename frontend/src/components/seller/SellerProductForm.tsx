@@ -69,6 +69,7 @@ type Props = {
   mode: "create" | "edit";
   categories: CategoryOption[];
   productId?: string;
+  updatedAt?: string;
   initial?: SellerProductFormValues;
 };
 
@@ -113,6 +114,7 @@ export default function SellerProductForm({
   mode,
   categories,
   productId,
+  updatedAt,
   initial,
 }: Props) {
   const router = useRouter();
@@ -311,7 +313,10 @@ export default function SellerProductForm({
     try {
       const res = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(updatedAt ? { "If-Match": '"' + updatedAt + '"' } : {}),
+        },
         body: JSON.stringify(buildBody()),
       });
       httpOk = res.ok;
@@ -471,6 +476,11 @@ export default function SellerProductForm({
             onChange={(e) => update("deliveryFee", e.target.value)}
             disabled={submitting || values.isFreeDelivery}
           />
+          {!values.isFreeDelivery && Number(values.deliveryFee) > 0 && Number(values.deliveryFee) >= Number(values.price) && (
+            <p className="form-text text-warning-emphasis" role="status">
+              La livraison coûte autant ou plus que le produit. Vérifiez le montant en GNF avant publication.
+            </p>
+          )}
         </div>
 
         <div className="col-12">

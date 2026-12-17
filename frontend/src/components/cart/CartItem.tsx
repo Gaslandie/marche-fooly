@@ -22,6 +22,8 @@
 
 "use client";
 
+import ProductImage from "@/components/product/ProductImage";
+import { productPath } from "@/lib/productPath";
 import Link from "next/link";
 import QuantitySelector from "@/components/product/QuantitySelector";
 import { useCart } from "@/components/cart/CartProvider";
@@ -46,21 +48,23 @@ type Props = {
 };
 
 export default function CartItem({ line }: Props) {
-  const { updateQuantity, removeItem } = useCart();
+  const { updateQuantity, removeItem, quote } = useCart();
 
   return (
     <div className={styles.cartProduct}>
       <div className={styles.cartProductImg}>
-        <i className={line.icon} aria-hidden="true"></i>
+        {line.imageUrl ? <ProductImage src={line.imageUrl} width={68} height={68} alt="" className="rounded object-fit-cover" /> : <i className={line.icon} aria-hidden="true"></i>}
       </div>
 
       <div>
         <h2 className={styles.cartProductTitle}>
-          <Link href={`/produit/${line.productSlug}`}>{line.name}</Link>
+          <Link href={productPath(line.productSlug, line.productId)}>{line.name}</Link>
         </h2>
         <div className={styles.cartProductMeta}>Vendeur : {line.vendor}</div>
         <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
-          <span className="badge rounded-pill bg-success">En stock</span>
+          {quote && line.stock !== undefined && <span className={`badge rounded-pill ${line.stock >= line.quantity ? "bg-success" : "bg-danger"}`}>
+            {line.stock ? line.stock + " en stock" : "Rupture de stock"}
+          </span>}
           <button
             type="button"
             className={`${styles.removeLink} btn btn-link p-0`}
@@ -76,7 +80,7 @@ export default function CartItem({ line }: Props) {
           <QuantitySelector
             value={line.quantity}
             onChange={(qty) => updateQuantity(line.productId, qty)}
-            max={100}
+            max={Math.max(1, Math.min(100, line.stock ?? line.quantity))}
           />
         </div>
         <div className={styles.cartProductPrice}>

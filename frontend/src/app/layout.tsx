@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./icons.generated.css";
 import "./globals.css";
+import { getSession } from "@/lib/auth";
 import CartProvider from "@/components/cart/CartProvider";
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
@@ -38,6 +39,7 @@ export default async function RootLayout({
     getSellerNavigationState(),
     getCategories().catch(() => []),
   ]);
+  const session = await getSession();
   const unreadNotifications = user ? await getUnreadNotificationCount() : 0;
 
   return (
@@ -48,7 +50,13 @@ export default async function RootLayout({
             checkout). Le Provider est un Client Component ; le layout reste
             un Server Component. Pas d'impact sur le rendu statique des pages
             qui ne consomment pas useCart(). */}
-        <CartProvider>
+        {session.unavailable ? (
+          <main id="main-content" className="container py-5" role="alert">
+            <h1 className="h4">Connexion au service interrompue</h1>
+            <p>La vérification de votre compte est temporairement indisponible. Votre panier est conservé.</p>
+            <form method="get"><button type="submit" className="btn btn-warning">Réessayer</button></form>
+          </main>
+        ) : <CartProvider key={user?.id ?? "guest"} accountId={user?.id ?? null}>
           <TopBar sellerStatus={sellerStatus} showSellerEntry={showSellerEntry} />
           <Header
             categories={categories}
@@ -63,7 +71,7 @@ export default async function RootLayout({
             sellerStatus={sellerStatus}
             showSellerEntry={showSellerEntry}
           />
-        </CartProvider>
+        </CartProvider>}
       </body>
     </html>
   );

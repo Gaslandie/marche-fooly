@@ -1,33 +1,7 @@
-/**
- * Route: app/produit/[slug]/page
- *
- * Rôle du fichier :
- *   Page de détail d'un produit. Connectée à l'API backend via le client
- *   centralisé `src/lib/api.ts`.
- *
- * SOLUTION TEMPORAIRE (option B, Jour 21) :
- *   L'API expose le détail produit sous une route COMPOSITE :
- *     GET /api/products/:sellerSlug/:productSlug
- *   ...alors que cette route frontend n'a qu'UN segment : /produit/[slug].
- *   On contourne en cherchant le produit via la liste (getProductBySlug ->
- *   getProducts({ q: slug })) puis match exact sur `slug`.
- *
- *   LIMITE CONNUE : un slug produit n'est unique QUE par vendeur. Si deux
- *   vendeurs publient le même slug, le premier résultat est affiché.
- *   La vraie solution future sera la route /produit/[sellerSlug]/[productSlug]
- *   (hors périmètre du Jour 21).
- *
- * Rendu :
- *   - Page dynamique (pas de generateStaticParams) : les produits viennent
- *     de l'API, on ne pré-génère donc pas les chemins.
- *   - Chargement -> app/produit/[slug]/loading.tsx
- *   - Erreur     -> app/produit/[slug]/error.tsx
- *   - Produit introuvable -> notFound() (404).
- */
-
+import { productPath } from "@/lib/productPath";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import ProductCard from "@/components/product/ProductCard";
 import ProductDetails from "@/components/product/ProductDetails";
 import { getProductBySlug, getProducts } from "@/lib/api";
@@ -41,7 +15,7 @@ type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
-// Rendu par visiteur ; le catalogue public garde son cache de 60 secondes.
+// Détail frais, listes publiques mises en cache séparément.
 export const revalidate = 0;
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -50,7 +24,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const product = await getProductBySlug(slug);
   if (!product) notFound();
   return publicMetadata(
-    `/produit/${encodeURIComponent(product.slug)}`,
+    productPath(product.slug, product.productId),
     product.name,
     `Achetez ${product.name} sur Marché Fooly, marketplace locale à Sangarédi. Vendeur : ${product.vendor}.`,
     product.coverImageUrl ? { url: product.coverImageUrl, alt: product.name } : undefined,
@@ -62,8 +36,10 @@ export default async function ProduitPage({ params }: PageProps) {
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
+  const canonicalPath = productPath(product.slug, product.productId);
+  if (canonicalPath !== "/produit/" + slug) redirect(canonicalPath);
   const categoryLabel = product.categoryName || product.categorySlug;
-  const productUrl = `${siteConfig.url}/produit/${encodeURIComponent(product.slug)}`;
+  const productUrl = siteConfig.url + canonicalPath;
   const breadcrumb = [
     { name: "Accueil", item: `${siteConfig.url}/` },
     { name: "Boutique", item: `${siteConfig.url}/boutique` },
@@ -76,7 +52,7 @@ export default async function ProduitPage({ params }: PageProps) {
     ? await getProducts({ category: product.categorySlug, limit: 8 })
     : [];
   const similar = similarPool
-    .filter((item) => item.slug !== product.slug)
+    .filter((item) => item.productId !== product.productId)
     .slice(0, 4);
 
   return (
@@ -170,7 +146,7 @@ export default async function ProduitPage({ params }: PageProps) {
 
             <div className="row g-4">
               {similar.map((item) => (
-                <div key={item.slug} className="col-sm-6 col-lg-3">
+                <div key={item.productId} className="col-sm-6 col-lg-3">
                   <ProductCard product={item} />
                 </div>
               ))}

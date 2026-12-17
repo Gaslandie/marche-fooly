@@ -419,6 +419,12 @@ const paramCategorySlugValidator = [
 
 // GET /api/products?page=&limit=&category=&seller=&q=
 const listProductsQueryValidators = [
+  query("id").optional().custom(isObjectIdString),
+  query("slug").optional().isString().bail().matches(SLUG_REGEX),
+  query("sort").optional().isString().bail().isIn(["recommended", "price-asc", "price-desc"]),
+  query("maxPrice").optional().isString().bail().isInt({ min: 0, max: Number.MAX_SAFE_INTEGER }),
+  query("stock").optional().equals("1"),
+  query("bounds").optional().equals("1"),
   query("page")
     .optional()
     .isInt({ min: 1, max: 10000 })

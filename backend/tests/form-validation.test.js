@@ -126,6 +126,8 @@ test("newsletter : email normalisé et champs administratifs refusés", async ()
 
 test("commande : valeurs calculées et téléphone étranger refusés", async () => {
   const base = {
+    attemptId: require("node:crypto").randomUUID(),
+    quoteId: "a".repeat(64),
     items: [{ product: "507f1f77bcf86cd799439011", quantity: 2 }],
     paymentMethod: "cash_on_delivery",
     fulfillmentMethod: "home_delivery",
@@ -138,6 +140,8 @@ test("commande : valeurs calculées et téléphone étranger refusés", async ()
 
   for (const injected of [
     { totalAmount: 1 },
+    { attemptId: undefined }, { attemptId: "x" },
+    { quoteId: undefined }, { quoteId: { value: 100 } },
     { status: "delivered" },
     { customer: "507f1f77bcf86cd799439011" },
   ]) {

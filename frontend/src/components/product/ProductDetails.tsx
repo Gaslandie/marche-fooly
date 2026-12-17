@@ -120,7 +120,7 @@ export default function ProductDetails({ product }: Props) {
             <h1 className={`${styles.productTitle} mb-3`}>{product.name}</h1>
 
             <p className="text-secondary fw-semibold mb-3">
-              Réf : MF-{product.slug.toUpperCase().slice(0, 8)}
+              Réf : MF-{product.productId.toUpperCase()}
             </p>
 
             {/* Short description */}

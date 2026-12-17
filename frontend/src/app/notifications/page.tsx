@@ -1,3 +1,4 @@
+import Pagination, { pageNumber, type ListProps } from "@/components/common/Pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -63,11 +64,12 @@ function NotificationCard({ item }: { item: NotificationItem }) {
   );
 }
 
-export default async function NotificationsPage() {
+export default async function NotificationsPage({ searchParams }: ListProps) {
+  const page = pageNumber((await searchParams).page);
   const user = await getCurrentUser();
   if (!user) redirect("/mon-compte?retour=/notifications");
 
-  const result = await getNotifications({ limit: 30 });
+  const result = await getNotifications({ limit: 30, page });
   const notifications = result?.items ?? [];
   const unreadCount = result?.unreadCount ?? 0;
 
@@ -114,6 +116,7 @@ export default async function NotificationsPage() {
               ))}
             </div>
           )}
+          <Pagination path="/notifications" pagination={result?.pagination} />
         </div>
       </section>
     </>

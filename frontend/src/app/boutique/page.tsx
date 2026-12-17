@@ -1,13 +1,14 @@
+import Pagination, { pageNumber } from "@/components/common/Pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import ProductCard from "@/components/product/ProductCard";
 import ProductFilters from "@/components/product/ProductFilters";
 import ProductSort from "@/components/product/ProductSort";
-import { getCategories, getProducts } from "@/lib/api";
+import { getCategories, getPublicProductsPage, toProductItem } from "@/lib/api";
 import { getSellerNavigationState } from "@/lib/sellerNavigation";
 import { publicMetadata } from "@/lib/seo";
 import styles from "@/styles/catalog.module.css";
-import type { ProductItem, ProductSortKey, ProductViewMode } from "@/types/catalog";
+import type { ProductSortKey, ProductViewMode } from "@/types/catalog";
 
 type PageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -18,8 +19,10 @@ export const revalidate = 0;
 
 export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
   const params = (await searchParams) ?? {};
+  const page = pageNumber(params.page);
+  const tail = page > 1 ? `page=${page}` : "";
   const metadata = publicMetadata(
-    "/boutique",
+    tail ? "/boutique?" + tail : "/boutique",
     "Boutique",
     "Découvrez les produits disponibles sur Marché Fooly : téléphones, électroménager, mode, maison, accessoires et bonnes affaires à Sangarédi.",
   );
@@ -32,7 +35,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const category = (await getCategories()).find((item) => item.slug === categorySlug);
   if (!category) return { ...metadata, robots: { index: false, follow: true } };
   const categoryMetadata = publicMetadata(
-    `/boutique?category=${encodeURIComponent(category.slug)}`,
+    `/boutique?category=${encodeURIComponent(category.slug)}${tail ? "&" + tail : ""}`,
     `${category.name} à Sangarédi`,
     `Découvrez les produits de la catégorie ${category.name} sur Marché Fooly. Achetez auprès des vendeurs locaux à Sangarédi, Guinée.`,
   );
@@ -54,46 +57,6 @@ function normalizeView(value?: string): ProductViewMode {
   return value === "list" ? "list" : "grid";
 }
 
-function getPriceLimits(products: ProductItem[]) {
-  const prices = products
-    .map((product) => product.price)
-    .filter((price) => Number.isFinite(price));
-
-  if (prices.length === 0) {
-    return { min: 0, max: 0 };
-  }
-
-  return {
-    min: Math.min(...prices),
-    max: Math.max(...prices),
-  };
-}
-
-function filterProducts(
-  products: ProductItem[],
-  {
-    maxPrice,
-    stockOnly,
-    sort,
-  }: {
-    maxPrice: number;
-    stockOnly: boolean;
-    sort: ProductSortKey;
-  },
-) {
-  const filtered = products.filter((product) => {
-    const matchesPrice = maxPrice > 0 ? product.price <= maxPrice : true;
-    const matchesStock = stockOnly ? product.inStock : true;
-    return matchesPrice && matchesStock;
-  });
-
-  return [...filtered].sort((left, right) => {
-    if (sort === "price-asc") return left.price - right.price;
-    if (sort === "price-desc") return right.price - left.price;
-    return 0;
-  });
-}
-
 export default async function BoutiquePage({ searchParams }: PageProps) {
   const params = (await searchParams) ?? {};
   const category = readParam(params.category);
@@ -104,25 +67,20 @@ export default async function BoutiquePage({ searchParams }: PageProps) {
 
   // Produits réels : API backend (GET /api/products). Seuls les filtres
   // réellement supportés par l'API sont envoyés côté serveur.
-  const [apiProducts, apiCategories, sellerNavigation] = await Promise.all([
-    getProducts({ category, q: query, limit: 100 }),
+  const page = pageNumber(params.page);
+  const requested = Number(readParam(params.maxPrice));
+  const validMax = Number.isSafeInteger(requested) && requested >= 0 ? requested : undefined;
+  const [data, apiCategories, sellerNavigation] = await Promise.all([
+    getPublicProductsPage({
+      category, q: query.slice(0, 100), limit: 24, page, sort, bounds: 1,
+      maxPrice: validMax, stock: stockOnly ? 1 : undefined,
+    }),
     getCategories(),
     getSellerNavigationState(),
   ]);
-
-  const priceLimits = getPriceLimits(apiProducts);
-  const rawMaxPrice = Number(readParam(params.maxPrice));
-  const maxPrice =
-    priceLimits.max > 0 && Number.isFinite(rawMaxPrice)
-      ? Math.min(Math.max(rawMaxPrice, priceLimits.min), priceLimits.max)
-      : priceLimits.max;
-
-  const filteredProducts = filterProducts(apiProducts, {
-    maxPrice,
-    stockOnly,
-    sort,
-  });
-
+  const priceLimits = data.priceLimits ?? { min: 0, max: 0 };
+  const maxPrice = Math.min(validMax ?? priceLimits.max, priceLimits.max);
+  const filteredProducts = data.items.map(toProductItem);
   const filterCategories = apiCategories;
   const totalPublicProducts = apiCategories.reduce(
     (total, item) => total + item.productCount,
@@ -215,6 +173,7 @@ export default async function BoutiquePage({ searchParams }: PageProps) {
           <div className="row g-4">
             <div className="col-lg-3">
               <ProductFilters
+                key={[category, query, stockOnly, maxPrice].join(":")}
                 categories={filterCategories}
                 totalProducts={totalPublicProducts}
                 selectedCategory={category}
@@ -231,13 +190,13 @@ export default async function BoutiquePage({ searchParams }: PageProps) {
             </div>
 
             <div className="col-lg-9">
-              <ProductSort total={filteredProducts.length} summary={summary} sort={sort} view={view} />
+              <ProductSort total={data.pagination.total} summary={summary} sort={sort} view={view} />
 
               <div className="row g-4 mt-1">
                 {filteredProducts.length > 0 ? (
                   filteredProducts.map((product) => (
                     <div
-                      key={product.slug}
+                      key={product.productId}
                       className={view === "list" ? "col-12" : "col-sm-6 col-xl-4"}
                     >
                       <ProductCard product={product} view={view} />
@@ -257,7 +216,7 @@ export default async function BoutiquePage({ searchParams }: PageProps) {
                   </div>
                 )}
               </div>
-
+              <Pagination pagination={data.pagination} path="/boutique" params={params} />
             </div>
           </div>
         </div>

@@ -1,31 +1,3 @@
-/**
- * Composant: OrdersHistory (Client Component)
- *
- * Rôle du fichier :
- *   Liste interactive de l'historique commandes. Reçoit les commandes
- *   (déjà récupérées côté serveur) et gère, EN MÉMOIRE côté client :
- *     - la recherche par référence (sous-chaîne) ;
- *     - le filtre par statut (6 statuts backend) ;
- *     - l'état « aucun résultat de recherche » ;
- *     - l'état « aucune commande » (compte sans historique).
- *
- * Où il est utilisé :
- *   - app/commandes/page.tsx (qui fournit `orders` via getMyOrders côté
- *     serveur — le JWT n'est jamais exposé au client).
- *
- * Prérequis / sécurité :
- *   - Reçoit des `PublicOrder` déjà filtrées par ownership côté backend
- *     (customer === utilisateur du JWT). Aucune requête réseau ici.
- *   - Aucune action de modification de statut (lecture seule).
- *
- * Note pour GitHub Copilot :
- *   - La recherche/le filtre sont purement client (pas de re-fetch).
- *   - `import type { PublicOrder }` (effacé) : pas de fuite serveur.
- */
-
-"use client";
-
-import { useMemo, useState } from "react";
 import Link from "next/link";
 import OrderCard from "@/components/orders/OrderCard";
 import OrdersToolbar from "@/components/orders/OrdersToolbar";
@@ -33,25 +5,13 @@ import type { PublicOrder } from "@/lib/orders";
 
 type Props = {
   orders: PublicOrder[];
+  query: string;
+  status: string;
+  count: number;
 };
 
-export default function OrdersHistory({ orders }: Props) {
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("all");
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return orders.filter((order) => {
-      const matchesStatus = status === "all" ? true : order.status === status;
-      const matchesQuery = q
-        ? order.reference.toLowerCase().includes(q)
-        : true;
-      return matchesStatus && matchesQuery;
-    });
-  }, [orders, query, status]);
-
-  // Aucune commande du tout (compte sans historique).
-  if (orders.length === 0) {
+export default function OrdersHistory({ orders, query, status, count }: Props) {
+  if (orders.length === 0 && !status && !query && !count) {
     return (
       <div className="bg-white rounded-3 shadow-sm p-5 text-center">
         <i
@@ -74,15 +34,8 @@ export default function OrdersHistory({ orders }: Props) {
 
   return (
     <>
-      <OrdersToolbar
-        count={filtered.length}
-        query={query}
-        onQueryChange={setQuery}
-        status={status}
-        onStatusChange={setStatus}
-      />
-
-      {filtered.length === 0 ? (
+      <OrdersToolbar key={query + ":" + status} count={count} query={query} status={status} />
+      {orders.length === 0 ? (
         <div className="bg-white rounded-3 shadow-sm p-5 text-center">
           <i
             className="bi bi-search d-block mb-3"
@@ -93,19 +46,10 @@ export default function OrdersHistory({ orders }: Props) {
           <p className="text-secondary mb-4">
             Ajustez votre recherche ou le filtre de statut.
           </p>
-          <button
-            type="button"
-            className="btn btn-outline-dark"
-            onClick={() => {
-              setQuery("");
-              setStatus("all");
-            }}
-          >
-            Réinitialiser les filtres
-          </button>
+          <Link href="/commandes" className="btn btn-outline-dark">Réinitialiser les filtres</Link>
         </div>
       ) : (
-        filtered.map((order) => (
+        orders.map((order) => (
           <OrderCard key={order.reference} order={order} />
         ))
       )}

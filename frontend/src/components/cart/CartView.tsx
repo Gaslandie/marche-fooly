@@ -30,13 +30,14 @@
 "use client";
 
 import Link from "next/link";
+import BasketStatus from "./BasketStatus";
 import CartItem from "@/components/cart/CartItem";
 import { useCart } from "@/components/cart/CartProvider";
 import { formatPrice } from "@/utils/formatPrice";
 import styles from "@/styles/cart.module.css";
 
 export default function CartView() {
-  const { lines, subtotalDisplay, clearCart } = useCart();
+  const { lines, subtotalDisplay, clearCart, quote, problem, reference } = useCart();
   const currency = lines[0]?.currency ?? "GNF";
   const hasItems = lines.length > 0;
 
@@ -123,29 +124,29 @@ export default function CartView() {
 
               <div className={styles.summaryLine}>
                 <span>Sous-total</span>
-                <strong>{formatPrice(subtotalDisplay, currency)}</strong>
+                <strong>{quote ? formatPrice(subtotalDisplay, currency) : "—"}</strong>
               </div>
               <div className={styles.summaryLine}>
-                <span>Livraison estimée</span>
-                <strong>À confirmer</strong>
+                <span>Livraison à domicile</span>
+                <strong>{quote ? formatPrice(quote.deliveryFee, currency) : "—"}</strong>
               </div>
               <div className={styles.summaryLine}>
-                <span>Remise</span>
-                <strong>{formatPrice(0, currency)}</strong>
+                <span>Total en retrait</span>
+                <strong>{quote ? formatPrice(quote.subtotal, currency) : "—"}</strong>
               </div>
 
               <div className={styles.summaryTotal}>
-                <span className={styles.summaryTotalLabel}>Total</span>
+                <span className={styles.summaryTotalLabel}>Total livré</span>
                 <strong className={styles.summaryTotalValue}>
-                  {formatPrice(subtotalDisplay, currency)}
+                  {quote ? formatPrice(quote.subtotal + quote.deliveryFee, currency) : "—"}
                 </strong>
               </div>
 
-              {/* Lien corrigé : pointait par erreur vers /boutique. */}
-              <Link href="/checkout" className="btn btn-warning fw-bold w-100 mt-4">
+              <BasketStatus />
+              {quote && !problem && !reference && <Link href="/checkout" className="btn btn-warning fw-bold w-100 mt-4">
                 Passer à la caisse{" "}
                 <i className="bi bi-arrow-right ms-1" aria-hidden="true"></i>
-              </Link>
+              </Link>}
 
               <Link href="/boutique" className="btn btn-outline-dark w-100 mt-2">
                 Continuer mes achats

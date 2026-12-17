@@ -52,6 +52,7 @@
  */
 
 const Product = require("../models/Product");
+const { publicProducts } = require("../services/publicCatalog");
 const Category = require("../models/Category");
 const SellerProfile = require("../models/SellerProfile");
 const { ADMIN_OPERATION_ROLES } = require("../models/shared/constants");
@@ -59,7 +60,6 @@ const { ADMIN_OPERATION_ROLES } = require("../models/shared/constants");
 const {
   CREATE_PRODUCT_ALLOWED_FIELDS,
   UPDATE_PRODUCT_ALLOWED_FIELDS,
-  PUBLIC_PRODUCT_STATUSES,
   escapeRegex,
 } = require("../validators/productValidators");
 const {
@@ -315,69 +315,48 @@ const listPublic = async (req, res, next) => {
     const limit = parseInt(req.query.limit, 10) || 20;
     const skip = (page - 1) * limit;
 
-    const filter = { status: { $in: PUBLIC_PRODUCT_STATUSES } };
-
-    // ?category=<slug>: categorie doit exister et etre active.
-    if (req.query.category) {
-      const cat = await Category.findOne({
-        slug: req.query.category,
-        isActive: true,
-      })
-        .select("_id")
-        .lean();
-      if (!cat) {
-        return res.status(200).json({
-          success: true,
-          message: "Liste des produits",
-          data: {
-            items: [],
-            pagination: { page, limit, total: 0, totalPages: 1 },
-          },
-        });
-      }
-      filter.category = cat._id;
-    }
-
-    // ?seller=<slug>: vendeur approuve uniquement.
-    if (req.query.seller) {
-      const sp = await SellerProfile.findOne({
-        slug: req.query.seller,
-        status: "approved",
-      })
-        .select("_id")
-        .lean();
-      if (!sp) {
-        return res.status(200).json({
-          success: true,
-          message: "Liste des produits",
-          data: {
-            items: [],
-            pagination: { page, limit, total: 0, totalPages: 1 },
-          },
-        });
-      }
-      filter.seller = sp._id;
-    }
-
-    // ?q=<recherche>: regex case-insensitive sur name + description.
-    // L'entree est escapee pour empecher l'injection regex / ReDoS.
+    const filter = await publicProducts({
+      category: req.params.categorySlug || req.query.category, seller: req.query.seller,
+    });
+    if (req.query.id) filter._id = req.query.id;
+    if (req.query.slug) filter.slug = req.query.slug;
     if (req.query.q) {
-      const safe = escapeRegex(req.query.q);
-      filter.$or = [
-        { slug: { $regex: safe, $options: "i" } },
-        { name: { $regex: safe, $options: "i" } },
-        { description: { $regex: safe, $options: "i" } },
-      ];
+      // Les synonymes sont fixes. Les termes libres restent échappés.
+      const words = req.query.q.trim().split(/\s+/).slice(0, 16);
+      filter.$and = words.map((word) => {
+        const pattern = /^(oignon|ognon)s?$/i.test(word) ? "oi?gnons?"
+          : /^(poudre|pourdre)s?$/i.test(word) ? "pou(?:r)?dres?" : escapeRegex(word);
+        return { $or: ["name", "slug", "description"].map((field) => ({
+          [field]: { $regex: pattern, $options: "i" },
+        })) };
+      });
     }
-
-    const [items, total] = await Promise.all([
+    const initial = { ...filter };
+    if (req.query.stock) {
+      filter.status = "active";
+      filter.stockQuantity = { $gt: 0 };
+    }
+    if (req.query.maxPrice !== undefined) filter.price = { $lte: Number(req.query.maxPrice) };
+    const sort = req.query.sort === "price-asc" ? { price: 1, _id: 1 }
+      : req.query.sort === "price-desc" ? { price: -1, _id: 1 }
+        : { isFeatured: -1, createdAt: -1, _id: -1 };
+    const [items, total, bounds, inventory] = await Promise.all([
       Product.find(filter)
-        .sort({ isFeatured: -1, createdAt: -1 })
+        .sort(sort)
         .skip(skip)
         .limit(limit)
         .populate("category", "name slug")
         .populate("seller", "storeName slug"),
       Product.countDocuments(filter),
+      req.query.bounds ? Product.aggregate([
+        { $match: initial },
+        { $group: { _id: null, min: { $min: "$price" }, max: { $max: "$price" } } },
+        { $project: { _id: 0 } },
+      ]) : null,
+      req.query.seller && !req.query.id ? Product.aggregate([
+        { $match: initial },
+        { $group: { _id: null, stock: { $sum: "$stockQuantity" } } },
+      ]) : null,
     ]);
 
     return res.status(200).json({
@@ -385,6 +364,8 @@ const listPublic = async (req, res, next) => {
       message: "Liste des produits",
       data: {
         items: items.map(toPublicProduct),
+        ...(inventory ? { totalStock: inventory[0]?.stock ?? 0 } : {}),
+        ...(bounds ? { priceLimits: bounds[0] || { min: 0, max: 0 } } : {}),
         pagination: {
           page,
           limit,
@@ -398,27 +379,14 @@ const listPublic = async (req, res, next) => {
   }
 };
 
-// Alias REST: GET /api/products/category/:categorySlug.
-// Reutilise listPublic en injectant le slug dans req.query.
-const listByCategory = (req, res, next) => {
-  req.query = { ...req.query, category: req.params.categorySlug };
-  return listPublic(req, res, next);
-};
+// Express 5 expose req.query en lecture seule.
+const listByCategory = listPublic;
 
 const getBySellerAndSlug = async (req, res, next) => {
   try {
-    const seller = await SellerProfile.findOne({
-      slug: req.params.sellerSlug,
-      status: "approved",
-    })
-      .select("_id")
-      .lean();
-    if (!seller) return reject404(res);
-
     const product = await Product.findOne({
-      seller: seller._id,
+      ...await publicProducts({ seller: req.params.sellerSlug }),
       slug: req.params.productSlug,
-      status: { $in: PUBLIC_PRODUCT_STATUSES },
     })
       .populate("category", "name slug")
       .populate("seller", "storeName slug");
@@ -535,6 +503,16 @@ const update = async (req, res, next) => {
       if (product.seller.toString() !== sellerProfile._id.toString()) {
         return reject403(res);
       }
+    }
+
+    // L'édition d'une ancienne fiche ne doit pas écraser une vente ou
+    // une annulation survenue depuis l'ouverture du formulaire.
+    const revision = req.get("if-match");
+    if (revision && revision !== '"' + product.updatedAt?.toISOString() + '"') {
+      return res.status(412).json({
+        success: false, data: null,
+        message: "Le produit ou son stock a changé. Rechargez la fiche avant d’enregistrer.",
+      });
     }
 
     // isFeatured: admin-only. Pour un non-admin qui le fournit -> 422.

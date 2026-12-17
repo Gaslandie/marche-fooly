@@ -1,52 +1,11 @@
-/**
- * Composant: CheckoutForm (Client Component)
- *
- * Rôle du fichier :
- *   Formulaire de checkout en 3 étapes (Infos / Réception & paiement /
- *   Livraison ou Confirmation) qui soumet réellement la commande au
- *   backend via le Route Handler interne POST /api/orders (BFF). Le JWT
- *   reste dans le cookie httpOnly.
- *
- * Où il est utilisé :
- *   - app/checkout/page.tsx
- *
- * Règles de sécurité (IMPORTANT) :
- *   - On envoie EXCLUSIVEMENT les champs acceptés par le backend :
- *       items[{product, quantity}], paymentMethod, fulfillmentMethod,
- *       customerPhone, shippingAddress?, notes?.
- *     RIEN d'autre — surtout pas prix, subtotal, total, seller,
- *     customer, reference, status. Le backend recalcule tout.
- *   - On passe par /api/orders (interne) qui ajoute le Bearer côté
- *     serveur : le navigateur n'a jamais accès au token.
- *
- * Règles métier :
- *   - Ordre des étapes : Informations → Réception & paiement → Livraison
- *     (ou Confirmation si retrait). Le mode se choisit AVANT l'adresse :
- *     ainsi l'étape adresse peut exiger adresse + ville quand on est en
- *     livraison à domicile, au lieu de laisser passer et d'échouer à la
- *     toute fin (retour cliente du 22/09/2026).
- *   - Mapping UI → backend :
- *       « Livraison à domicile »  -> cash_on_delivery + home_delivery
- *       « Retrait en boutique »   -> pay_on_pickup + seller_pickup
- *     (Mobile Money : retiré de l'UI — pas de fausse promesse tant que
- *      le paiement mobile n'est pas réellement branché.)
- *   - shippingAddress n'est envoyée QUE pour la livraison à domicile.
- *     Le backend revérifie (422 si home_delivery sans adresse/ville).
- *   - Sur succès : `clearCart()` puis redirection vers la page de
- *     confirmation `/commande/[reference]`.
- *
- * Note pour GitHub Copilot :
- *   - Le composant reçoit `user` en prop (pré-remplissage des champs).
- *     L'identité (nom, email) est lecture seule : pour la modifier,
- *     l'utilisateur passe par /mon-compte. Le téléphone est éditable
- *     (il peut différer pour la livraison).
- */
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import OrderSummary from "./OrderSummary";
+import BasketStatus from "@/components/cart/BasketStatus";
+import { formatPrice } from "@/utils/formatPrice";
 import { useCart } from "@/components/cart/CartProvider";
 import type { AuthUser } from "@/types/auth";
 import styles from "@/styles/checkout.module.css";
@@ -79,7 +38,7 @@ type Props = {
 
 export default function CheckoutForm({ user }: Props) {
   const router = useRouter();
-  const { lines, clearCart } = useCart();
+  const { lines, clearCart, quote, problem, attemptId, refresh, reference: existing } = useCart();
 
   const [step, setStep] = useState(0);
   const stepTitleRef = useRef<HTMLHeadingElement>(null);
@@ -106,6 +65,9 @@ export default function CheckoutForm({ user }: Props) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const steps = buildSteps(mode);
+  const canSubmit = Boolean(quote && !problem && attemptId && !existing);
+  const fee = mode === "delivery" ? quote?.deliveryFee ?? 0 : 0;
+  const total = quote ? formatPrice(quote.subtotal + fee, "GNF") : "—";
 
   /* ── État panier vide ──────────────────────────────────────────── */
   if (lines.length === 0) {
@@ -149,6 +111,7 @@ export default function CheckoutForm({ user }: Props) {
       mode === "pickup" ? "seller_pickup" : "home_delivery";
 
     const payload: Record<string, unknown> = {
+      attemptId, accountId: user.id, quoteId: quote?.[fulfillmentMethod],
       items: lines.map((l) => ({
         product: l.productId,
         quantity: l.quantity,
@@ -176,6 +139,7 @@ export default function CheckoutForm({ user }: Props) {
 
   /* ── Soumission finale ─────────────────────────────────────────── */
   async function submitOrder() {
+    if (!canSubmit) return;
     setErrorMessage(null);
 
     // Validations frontend minimales (le backend est la source de vérité).
@@ -203,6 +167,7 @@ export default function CheckoutForm({ user }: Props) {
       body = await res.json();
     } catch {
       setSubmitting(false);
+      refresh();
       setErrorMessage(
         "Service de commande indisponible. Vérifiez votre connexion et réessayez.",
       );
@@ -211,13 +176,14 @@ export default function CheckoutForm({ user }: Props) {
 
     if (!httpOk || !body?.success || !body.order?.reference) {
       setSubmitting(false);
+      refresh();
       setErrorMessage(body?.message ?? "Impossible de créer la commande.");
       return;
     }
 
     const reference = body.order.reference;
-    clearCart();
-    router.push(`/commande/${reference}`);
+    clearCart(attemptId);
+    router.replace(`/commande/${reference}`);
   }
 
   /* ── Soumission du formulaire (Continuer / Confirmer) ──────────── */
@@ -240,7 +206,8 @@ export default function CheckoutForm({ user }: Props) {
 
   /* ── Rendu ─────────────────────────────────────────────────────── */
   return (
-    <>
+    <div className="row g-4 align-items-start">
+      <div className="col-lg-8">
       {/* Barre d'étapes */}
       <div className={styles.stepsBar}>
         {steps.map((s, i) => {
@@ -484,6 +451,13 @@ export default function CheckoutForm({ user }: Props) {
           </div>
         )}
 
+        <BasketStatus checkout />
+        {step === 2 && canSubmit && (
+          <p aria-live="polite" className="d-flex justify-content-between flex-wrap gap-2 fw-bold">
+            <span>{mode === "delivery" ? "Total avec livraison" : "Total au retrait"}</span>
+            <span>{total}</span>
+          </p>
+        )}
         {errorMessage && (
           <div className="alert alert-danger py-2 px-3 small" role="alert">
             <i className="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
@@ -509,7 +483,7 @@ export default function CheckoutForm({ user }: Props) {
           <button
             type="submit"
             className="btn btn-warning fw-bold flex-grow-1"
-            disabled={submitting}
+            disabled={submitting || (step === 2 && !canSubmit)}
           >
             {submitting ? (
               <>
@@ -534,7 +508,11 @@ export default function CheckoutForm({ user }: Props) {
           </button>
         </div>
       </form>
-    </>
+      </div>
+      <div className="col-lg-4">
+        <OrderSummary pickup={mode === "pickup"} />
+      </div>
+    </div>
   );
 }
 

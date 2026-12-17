@@ -6,6 +6,7 @@
  *   Le backend impose aussi requireRole("admin"). dynamic = force-dynamic.
  */
 
+import Pagination, { pageNumber, type ListProps } from "@/components/common/Pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import AdminUsersTable from "@/components/admin/AdminUsersTable";
@@ -14,10 +15,11 @@ import { getAdminUsers, requireAdmin } from "@/lib/admin";
 export const metadata: Metadata = { title: "Admin — Utilisateurs" };
 export const dynamic = "force-dynamic";
 
-export default async function AdminUsersPage() {
+export default async function AdminUsersPage({ searchParams }: ListProps) {
+  const page = pageNumber((await searchParams).page);
   const currentUser = await requireAdmin();
 
-  const result = await getAdminUsers({ limit: 50 });
+  const result = await getAdminUsers({ limit: 50, page });
   const loadError = result === null;
   const users = result?.items ?? [];
 
@@ -48,6 +50,7 @@ export default async function AdminUsersPage() {
       ) : (
         <AdminUsersTable users={users} currentUser={currentUser} />
       )}
+      <Pagination path="/admin/utilisateurs" pagination={result?.pagination} />
     </section>
   );
 }

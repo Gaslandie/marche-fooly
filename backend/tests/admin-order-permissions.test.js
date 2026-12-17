@@ -40,10 +40,12 @@ async function run(handler, order, role, userId, body = {}) {
     populate: () => Promise.resolve(order),
   });
   const originalFind = Order.findOne;
-  const originalUpdate = Product.findByIdAndUpdate;
+  const originalUpdate = Product.findOneAndUpdate;
+  const transaction = Order.db.transaction;
+  Order.db.transaction = async (work) => work({});
   let stockWrites = 0;
   Order.findOne = () => query;
-  Product.findByIdAndUpdate = async () => { stockWrites += 1; };
+  Product.findOneAndUpdate = async () => { stockWrites += 1; return { _id: order.items[0].product }; };
   try {
     await handler({
       user: { _id: userId, role },
@@ -52,8 +54,9 @@ async function run(handler, order, role, userId, body = {}) {
     }, res, error => { throw error; });
     return { res, stockWrites };
   } finally {
+    Order.db.transaction = transaction;
     Order.findOne = originalFind;
-    Product.findByIdAndUpdate = originalUpdate;
+    Product.findOneAndUpdate = originalUpdate;
   }
 }
 

@@ -1,56 +1,3 @@
-/**
- * Composant: CartProvider (Client Component)
- *
- * Rôle du fichier :
- *   Fournit l'état panier à toute l'application via React Context, avec
- *   persistance dans `localStorage` (clé `mf_cart_v1`). L'état réel vit
- *   dans un store de module au-dessus du composant, ce qui permet
- *   d'utiliser `useSyncExternalStore` (pattern canonique React 19 pour
- *   « s'abonner à une source de vérité externe » sans cascading renders
- *   ni mismatch SSR/CSR — la règle ESLint `react-hooks/set-state-in-effect`
- *   interdit l'ancien pattern useEffect+setState pour ce cas).
- *
- *   API exposée via le hook `useCart()` :
- *     - lines, sellerSlug, totalQuantity, subtotalDisplay (lecture)
- *     - addItem(input)       : AJOUTE la quantité à celle déjà au panier
- *                              (bouton des cartes catalogue). Mono-vendeur
- *                              strict, renvoie un résultat structuré en
- *                              cas de conflit.
- *     - setItemQuantity(in, qty) : FIXE la quantité totale de la ligne
- *                              (fiche produit : le sélecteur affiche ce
- *                              qui est au panier, donc « 4 » doit donner
- *                              4 et non 1 + 4). Crée la ligne si absente.
- *     - replaceCartWith(in)  : appelé après confirmation utilisateur
- *                              pour « vider et remplacer » en cas de
- *                              conflit vendeur.
- *     - removeItem(productId), updateQuantity(id, qty), clearCart().
- *     - drawerOpen / openDrawer() / closeDrawer() : panneau panier
- *       latéral, ouvert automatiquement après un ajout. C'est de l'état
- *       d'INTERFACE (non persisté), d'où un useState React plutôt que le
- *       store de module.
- *
- * Où il est utilisé :
- *   - app/layout.tsx : enveloppe l'arbre (`<CartProvider>{children}`).
- *   - Plus tard : AddToCartButton, page panier, OrderSummary, checkout.
- *
- * Règles métier / sécurité :
- *   - `localStorage` est OK pour le panier (productId + quantity = aucune
- *     donnée secrète). DIFFÉRENT du JWT, qui reste en cookie httpOnly.
- *   - Mono-vendeur strict : tant qu'un panier contient un vendeur S1,
- *     toute tentative d'ajouter un produit du vendeur S2 renvoie
- *     `{ ok: false, reason: "seller-conflict" }`. L'appelant peut alors
- *     appeler `replaceCartWith()` après confirmation.
- *   - Bornes : quantité ∈ [1, 100], lignes ≤ 50 (alignés backend).
- *
- * Note pour GitHub Copilot :
- *   - `getServerSnapshot()` renvoie EMPTY_CART : sur SSR on rend toujours
- *     un panier vide ; l'hydratation depuis localStorage se fait au
- *     premier `getSnapshot()` côté client (lazy, idempotente).
- *   - Le state initial côté serveur ET côté client correspond (panier
- *     vide), évitant tout warning d'hydratation. Le re-render avec les
- *     vraies lignes survient juste après le montage.
- */
-
 "use client";
 
 import {
@@ -63,6 +10,8 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
+import { useBasketQuote } from "./useBasketQuote";
 import type { AddCartInput, AddResult, CartLine, CartState } from "@/types/cart";
 import {
   CART_MAX_LINES,
@@ -78,191 +27,215 @@ const CartDrawer = dynamic(() => import("@/components/cart/CartDrawer"), {
   ssr: false,
 });
 
-/* ──────────────────────────────────────────────────────────────────
- * Store de module (source de vérité hors React)
- * ──────────────────────────────────────────────────────────────── */
+// Un magasin par compte et par montage. Les paniers anonymes restent
+// dans l'onglet et ne circulent jamais entre deux comptes connectés.
+function createCartStore(accountId: string | null) {
+  const key = accountId ? CART_STORAGE_KEY + ":" + accountId : CART_STORAGE_KEY;
+  const storage = () => accountId ? window.localStorage : window.sessionStorage;
+  let cartState = EMPTY_CART;
+  let hydrated = false;
+  const listeners = new Set<() => void>();
 
-let cartState: CartState = EMPTY_CART;
-/** Référence stable pour le snapshot serveur (évite les warnings React). */
-const SERVER_SNAPSHOT: CartState = EMPTY_CART;
-const listeners = new Set<() => void>();
-let hydrated = false;
-
-function notify(): void {
-  for (const listener of listeners) listener();
-}
-
-function persist(): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartState));
-  } catch {
-    // localStorage saturé / désactivé : on continue silencieusement.
+  function persist() {
+    try { storage().setItem(key, JSON.stringify(cartState)); } catch { /* Mode privé, mémoire de cet onglet. */ }
   }
-}
 
-function subscribe(callback: () => void): () => void {
-  listeners.add(callback);
-  return () => {
-    listeners.delete(callback);
-  };
-}
-
-/** Snapshot client : hydrate depuis localStorage à la 1re lecture. */
-function getSnapshot(): CartState {
-  if (!hydrated && typeof window !== "undefined") {
-    hydrated = true;
-    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
-    cartState = safeParseStored(raw);
+  function getSnapshot(): CartState {
+    if (!hydrated && typeof window !== "undefined") {
+      hydrated = true;
+      try {
+        cartState = safeParseStored(storage().getItem(key));
+      } catch { cartState = EMPTY_CART; }
+    }
+    return cartState;
   }
-  return cartState;
-}
 
-/** Snapshot serveur : toujours panier vide (référence stable). */
-function getServerSnapshot(): CartState {
-  return SERVER_SNAPSHOT;
-}
+  function subscribe(callback: () => void) {
+    listeners.add(callback);
+    const reload = (event: StorageEvent) => {
+      if (event.key !== key || !accountId) return;
+      cartState = safeParseStored(event.newValue);
+      callback();
+    };
+    window.addEventListener("storage", reload);
+    // Transfert unique du panier invité de cet onglet après identification.
+    // Un panier déjà enregistré dans le compte n'est jamais écrasé.
+    if (accountId) {
+      try {
+        const guestKey = CART_STORAGE_KEY + ":pending:" + accountId;
+        const guest = safeParseStored(sessionStorage.getItem(guestKey));
+        if (guest.lines.length && !getSnapshot().lines.length) {
+          cartState = guest;
+          localStorage.setItem(key, JSON.stringify(guest));
+          sessionStorage.removeItem(guestKey);
+          callback();
+        }
+      } catch { /* Le panier courant reste disponible. */ }
+    }
+    return () => {
+      listeners.delete(callback);
+      window.removeEventListener("storage", reload);
+    };
+  }
 
-function commit(next: CartState): void {
-  if (next === cartState) return;
-  cartState = next;
-  persist();
-  notify();
-}
+  function commit(next: CartState) {
+    if (next === cartState) return;
+    const same = next.lines.length === cartState.lines.length && next.lines.every((line, i) =>
+      line.productId === cartState.lines[i].productId && line.quantity === cartState.lines[i].quantity);
+    cartState = next.lines.length ? {
+      ...next, attemptId: same && cartState.attemptId ? cartState.attemptId : crypto.randomUUID(),
+    } : EMPTY_CART;
+    persist();
+    for (const listener of listeners) listener();
+  }
 
-function buildLine(input: AddCartInput, quantity: number): CartLine {
-  return {
-    productId: input.productId,
-    productSlug: input.productSlug,
-    sellerSlug: input.sellerSlug,
-    name: input.name,
-    vendor: input.vendor,
-    icon: input.icon,
-    ...(input.imageUrl ? { imageUrl: input.imageUrl } : {}),
-    price: input.price,
-    currency: input.currency,
-    quantity,
-  };
-}
-
-/* ──────────────────────────────────────────────────────────────────
- * Mutations (synchrones, sans setState React)
- * ──────────────────────────────────────────────────────────────── */
-
-function addItemStore(input: AddCartInput): AddResult {
-  // S'assurer que l'hydratation a eu lieu avant toute lecture.
-  getSnapshot();
-  const qty = clampQuantity(input.quantity ?? 1);
-  const current = getCurrentSellerSlug(cartState);
-
-  if (current && current !== input.sellerSlug) {
+  function buildLine(input: AddCartInput, quantity: number): CartLine {
     return {
-      ok: false,
-      reason: "seller-conflict",
-      currentSeller: current,
-      newSeller: input.sellerSlug,
+      productId: input.productId,
+      productSlug: input.productSlug,
+      sellerSlug: input.sellerSlug,
+      name: input.name,
+      vendor: input.vendor,
+      icon: input.icon,
+      ...(input.imageUrl ? { imageUrl: input.imageUrl } : {}),
+      stock: input.stock,
+      price: input.price,
+      currency: input.currency,
+      quantity,
     };
   }
 
-  const existingIndex = cartState.lines.findIndex(
-    (l) => l.productId === input.productId,
-  );
+  /* ──────────────────────────────────────────────────────────────────
+   * Mutations (synchrones, sans setState React)
+   * ──────────────────────────────────────────────────────────────── */
 
-  if (existingIndex !== -1) {
-    const existing = cartState.lines[existingIndex];
-    const nextLines = [...cartState.lines];
-    nextLines[existingIndex] = {
-      ...existing,
-      quantity: clampQuantity(existing.quantity + qty),
-    };
-    commit({ lines: nextLines });
+  function addItemStore(input: AddCartInput): AddResult {
+    // S'assurer que l'hydratation a eu lieu avant toute lecture.
+    getSnapshot();
+    const qty = clampQuantity(input.quantity ?? 1);
+    const current = getCurrentSellerSlug(cartState);
+
+    if (current && current !== input.sellerSlug) {
+      return {
+        ok: false,
+        reason: "seller-conflict",
+        currentSeller: current,
+        newSeller: input.sellerSlug,
+      };
+    }
+
+    const existingIndex = cartState.lines.findIndex(
+      (l) => l.productId === input.productId,
+    );
+
+    if (existingIndex !== -1) {
+      const existing = cartState.lines[existingIndex];
+      const nextLines = [...cartState.lines];
+      nextLines[existingIndex] = {
+        ...existing,
+        ...input,
+        quantity: clampQuantity(existing.quantity + qty),
+      };
+      commit({ lines: nextLines });
+      return { ok: true };
+    }
+
+    if (cartState.lines.length >= CART_MAX_LINES) {
+      return { ok: false, reason: "max-lines" };
+    }
+
+    commit({ lines: [...cartState.lines, buildLine(input, qty)] });
     return { ok: true };
   }
 
-  if (cartState.lines.length >= CART_MAX_LINES) {
-    return { ok: false, reason: "max-lines" };
-  }
+  /**
+   * Fixe la quantité TOTALE d'une ligne (au lieu de l'ajouter).
+   * Utilisé par la fiche produit : le sélecteur y affiche la quantité déjà
+   * au panier, donc valider « 4 » doit laisser 4 au panier.
+   * Crée la ligne si le produit n'y est pas encore.
+   */
+  function setItemQuantityStore(
+    input: AddCartInput,
+    quantity: number,
+  ): AddResult {
+    getSnapshot();
+    const qty = clampQuantity(quantity);
+    const current = getCurrentSellerSlug(cartState);
 
-  commit({ lines: [...cartState.lines, buildLine(input, qty)] });
-  return { ok: true };
-}
+    if (current && current !== input.sellerSlug) {
+      return {
+        ok: false,
+        reason: "seller-conflict",
+        currentSeller: current,
+        newSeller: input.sellerSlug,
+      };
+    }
 
-/**
- * Fixe la quantité TOTALE d'une ligne (au lieu de l'ajouter).
- * Utilisé par la fiche produit : le sélecteur y affiche la quantité déjà
- * au panier, donc valider « 4 » doit laisser 4 au panier.
- * Crée la ligne si le produit n'y est pas encore.
- */
-function setItemQuantityStore(
-  input: AddCartInput,
-  quantity: number,
-): AddResult {
-  getSnapshot();
-  const qty = clampQuantity(quantity);
-  const current = getCurrentSellerSlug(cartState);
+    const existingIndex = cartState.lines.findIndex(
+      (l) => l.productId === input.productId,
+    );
 
-  if (current && current !== input.sellerSlug) {
-    return {
-      ok: false,
-      reason: "seller-conflict",
-      currentSeller: current,
-      newSeller: input.sellerSlug,
-    };
-  }
+    if (existingIndex !== -1) {
+      const nextLines = [...cartState.lines];
+      nextLines[existingIndex] = { ...nextLines[existingIndex], ...input, quantity: qty };
+      commit({ lines: nextLines });
+      return { ok: true };
+    }
 
-  const existingIndex = cartState.lines.findIndex(
-    (l) => l.productId === input.productId,
-  );
+    if (cartState.lines.length >= CART_MAX_LINES) {
+      return { ok: false, reason: "max-lines" };
+    }
 
-  if (existingIndex !== -1) {
-    const nextLines = [...cartState.lines];
-    nextLines[existingIndex] = { ...nextLines[existingIndex], quantity: qty };
-    commit({ lines: nextLines });
+    commit({ lines: [...cartState.lines, buildLine(input, qty)] });
     return { ok: true };
   }
 
-  if (cartState.lines.length >= CART_MAX_LINES) {
-    return { ok: false, reason: "max-lines" };
+  function replaceCartWithStore(input: AddCartInput): void {
+    getSnapshot();
+    const qty = clampQuantity(input.quantity ?? 1);
+    commit({ lines: [buildLine(input, qty)] });
   }
 
-  commit({ lines: [...cartState.lines, buildLine(input, qty)] });
-  return { ok: true };
-}
-
-function replaceCartWithStore(input: AddCartInput): void {
-  getSnapshot();
-  const qty = clampQuantity(input.quantity ?? 1);
-  commit({ lines: [buildLine(input, qty)] });
-}
-
-function removeItemStore(productId: string): void {
-  getSnapshot();
-  commit({ lines: cartState.lines.filter((l) => l.productId !== productId) });
-}
-
-function updateQuantityStore(productId: string, quantity: number): void {
-  getSnapshot();
-  if (quantity < 1) {
+  function removeItemStore(productId: string): void {
+    getSnapshot();
     commit({ lines: cartState.lines.filter((l) => l.productId !== productId) });
-    return;
   }
-  const q = clampQuantity(quantity);
-  commit({
-    lines: cartState.lines.map((l) =>
-      l.productId === productId ? { ...l, quantity: q } : l,
-    ),
-  });
+
+  function updateQuantityStore(productId: string, quantity: number): void {
+    getSnapshot();
+    if (quantity < 1) {
+      commit({ lines: cartState.lines.filter((l) => l.productId !== productId) });
+      return;
+    }
+    const q = clampQuantity(quantity);
+    commit({
+      lines: cartState.lines.map((l) =>
+        l.productId === productId ? { ...l, quantity: q } : l,
+      ),
+    });
+  }
+
+  function clearCartStore(completed?: string): void {
+    // Un retour d'achat tardif ne doit pas effacer un panier modifié entre-temps.
+    if (completed && completed !== cartState.attemptId) return;
+    commit(EMPTY_CART);
+  }
+
+  return {
+    getSnapshot, subscribe, addItem: addItemStore, setItemQuantity: setItemQuantityStore,
+    replaceCartWith: replaceCartWithStore, removeItem: removeItemStore, updateQuantity: updateQuantityStore,
+    clearCart: clearCartStore,
+  };
 }
 
-function clearCartStore(): void {
-  commit(EMPTY_CART);
-}
+const getServerSnapshot = () => EMPTY_CART;
 
 /* ──────────────────────────────────────────────────────────────────
  * Context React + hook public
  * ──────────────────────────────────────────────────────────────── */
 
-type CartContextValue = {
+type CartContextValue = ReturnType<typeof useBasketQuote> & {
+  attemptId?: string;
   lines: CartLine[];
   /** Vendeur courant (null si panier vide). */
   sellerSlug: string | null;
@@ -275,7 +248,7 @@ type CartContextValue = {
   replaceCartWith(input: AddCartInput): void;
   removeItem(productId: string): void;
   updateQuantity(productId: string, quantity: number): void;
-  clearCart(): void;
+  clearCart(completed?: string): void;
   /** Panneau panier latéral (état d'interface, non persisté). */
   drawerOpen: boolean;
   openDrawer(): void;
@@ -293,68 +266,28 @@ export function useCart(): CartContextValue {
   return ctx;
 }
 
-export default function CartProvider({ children }: { children: ReactNode }) {
-  const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+export default function CartProvider({ children, accountId }: { children: ReactNode; accountId: string | null }) {
+  const store = useMemo(() => createCartStore(accountId), [accountId]);
+  const state = useSyncExternalStore(store.subscribe, store.getSnapshot, getServerSnapshot);
   const [drawerOpen, setDrawerOpen] = useState(false);
-
+  const pathname = usePathname();
+  const screen = drawerOpen ? "drawer" : ["/checkout", "/panier"].includes(pathname) ? pathname : "";
+  const verification = useBasketQuote(state, accountId, screen);
   const openDrawer = useCallback(() => setDrawerOpen(true), []);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const lines = state.lines.map((line, i) => {
+    const current = verification.quote?.lines[i];
+    if (!current || current.product !== line.productId) return line;
+    return { ...line, price: current.price, stock: current.stock, name: current.name };
+  });
 
-  const addItem = useCallback((input: AddCartInput) => addItemStore(input), []);
-  const setItemQuantity = useCallback(
-    (input: AddCartInput, quantity: number) =>
-      setItemQuantityStore(input, quantity),
-    [],
-  );
-  const replaceCartWith = useCallback(
-    (input: AddCartInput) => replaceCartWithStore(input),
-    [],
-  );
-  const removeItem = useCallback(
-    (productId: string) => removeItemStore(productId),
-    [],
-  );
-  const updateQuantity = useCallback(
-    (productId: string, quantity: number) =>
-      updateQuantityStore(productId, quantity),
-    [],
-  );
-  const clearCart = useCallback(() => clearCartStore(), []);
-
-  const value = useMemo<CartContextValue>(() => {
-    const totalQuantity = state.lines.reduce((s, l) => s + l.quantity, 0);
-    const subtotalDisplay = state.lines.reduce(
-      (s, l) => s + l.price * l.quantity,
-      0,
-    );
-    return {
-      lines: state.lines,
-      sellerSlug: getCurrentSellerSlug(state),
-      totalQuantity,
-      subtotalDisplay,
-      addItem,
-      setItemQuantity,
-      replaceCartWith,
-      removeItem,
-      updateQuantity,
-      clearCart,
-      drawerOpen,
-      openDrawer,
-      closeDrawer,
-    };
-  }, [
-    state,
-    addItem,
-    setItemQuantity,
-    replaceCartWith,
-    removeItem,
-    updateQuantity,
-    clearCart,
-    drawerOpen,
-    openDrawer,
-    closeDrawer,
-  ]);
-
+  const value: CartContextValue = {
+    ...store, ...verification, lines, attemptId: state.attemptId,
+    sellerSlug: getCurrentSellerSlug(state),
+    totalQuantity: lines.reduce((sum, line) => sum + line.quantity, 0),
+    subtotalDisplay: lines.reduce((sum, line) => sum + line.price * line.quantity, 0),
+    drawerOpen, openDrawer, closeDrawer,
+  };
   return (
     <CartContext.Provider value={value}>
       {children}

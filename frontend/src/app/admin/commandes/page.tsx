@@ -5,6 +5,7 @@
  * Sécurité : requireAdmin() + backend requireRole("admin"). force-dynamic.
  */
 
+import Pagination, { pageNumber, type ListProps } from "@/components/common/Pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import AdminOrdersTable from "@/components/admin/AdminOrdersTable";
@@ -13,10 +14,11 @@ import { getAdminOrders, requireBackOffice } from "@/lib/admin";
 export const metadata: Metadata = { title: "Admin — Commandes" };
 export const dynamic = "force-dynamic";
 
-export default async function AdminOrdersPage() {
+export default async function AdminOrdersPage({ searchParams }: ListProps) {
+  const page = pageNumber((await searchParams).page);
   await requireBackOffice();
 
-  const result = await getAdminOrders({ limit: 50 });
+  const result = await getAdminOrders({ limit: 50, page });
   const loadError = result === null;
   const orders = result?.items ?? [];
 
@@ -45,6 +47,7 @@ export default async function AdminOrdersPage() {
       ) : (
         <AdminOrdersTable orders={orders} />
       )}
+      <Pagination path="/admin/commandes" pagination={result?.pagination} />
     </section>
   );
 }

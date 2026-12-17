@@ -1,25 +1,3 @@
-/**
- * Composant: OrderSummary (Client Component)
- *
- * Rôle du fichier :
- *   Récapitulatif des articles du panier dans la colonne droite de la
- *   page /checkout. Lit directement le panier via `useCart()` (plus de
- *   prop `items` — la source unique est le Provider).
- *
- * Où il est utilisé :
- *   - app/checkout/page.tsx
- *
- * Règles métier / sécurité :
- *   - Le sous-total est PUREMENT INDICATIF. Le backend recalculera tout
- *     lors du POST /api/orders (cf. CheckoutForm).
- *
- * Note pour GitHub Copilot :
- *   - Au premier rendu (SSR + hydratation), le panier est vide (snapshot
- *     serveur de CartProvider) ; les vraies lignes apparaissent juste
- *     après l'hydratation. Si le panier est réellement vide, on
- *     affiche un état neutre + un lien vers /panier.
- */
-
 "use client";
 
 import Link from "next/link";
@@ -27,8 +5,9 @@ import { useCart } from "@/components/cart/CartProvider";
 import { formatPrice } from "@/utils/formatPrice";
 import styles from "@/styles/checkout.module.css";
 
-export default function OrderSummary() {
-  const { lines, subtotalDisplay } = useCart();
+export default function OrderSummary({ pickup }: { pickup: boolean }) {
+  const { lines, subtotalDisplay, quote } = useCart();
+  const fee = pickup ? 0 : quote?.deliveryFee ?? 0;
   const currency = lines[0]?.currency ?? "GNF";
 
   if (lines.length === 0) {
@@ -74,24 +53,18 @@ export default function OrderSummary() {
         <strong>{formatPrice(subtotalDisplay, currency)}</strong>
       </div>
       <div className={styles.summaryLine}>
-        <span>Livraison</span>
-        <strong>À confirmer</strong>
+        <span>{pickup ? "Retrait en boutique" : "Livraison"}</span>
+        <strong>{quote ? formatPrice(fee, currency) : "—"}</strong>
       </div>
-      <div className={styles.summaryLine}>
-        <span>Remise</span>
-        <strong>{formatPrice(0, currency)}</strong>
-      </div>
-
-      <div className={styles.summaryTotal}>
-        <span className={styles.summaryTotalLabel}>Total estimé</span>
+      <div className={styles.summaryTotal} aria-live="polite">
+        <span className={styles.summaryTotalLabel}>Total à payer</span>
         <strong className={styles.summaryTotalValue}>
-          {formatPrice(subtotalDisplay, currency)}
+          {quote ? formatPrice(quote.subtotal + fee, currency) : "—"}
         </strong>
       </div>
-
       <p className="small text-secondary mt-3 mb-0">
-        Le total final (incluant les frais de livraison éventuels) est calculé
-        par le vendeur lors de la confirmation.
+        {pickup ? "Paiement au retrait, sans frais de livraison." :
+          "Paiement à la livraison. Seul le tarif de livraison le plus élevé du panier est appliqué."}
       </p>
     </section>
   );

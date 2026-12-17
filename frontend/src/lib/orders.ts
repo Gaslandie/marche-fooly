@@ -139,6 +139,7 @@ export type MyOrderStats = {
 };
 
 export type GetMyOrdersParams = {
+  q?: string;
   status?: string;
   page?: number;
   limit?: number;
@@ -157,6 +158,7 @@ export async function getMyOrders(
   if (!token) return null;
 
   const search = new URLSearchParams();
+  if (params.q) search.set("q", params.q);
   if (params.status) search.set("status", params.status);
   search.set("page", String(params.page ?? 1));
   search.set("limit", String(params.limit ?? 50));

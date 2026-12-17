@@ -1,3 +1,4 @@
+import { productPath } from "@/lib/productPath";
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
 import { getCategories, getPublicProductsPage } from "@/lib/api";
@@ -23,7 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const data = await getPublicProductsPage({ limit: 100, page });
     totalPages = data.pagination.totalPages;
     for (const product of data.items) {
-      const path = `/produit/${encodeURIComponent(product.slug)}`;
+      const path = productPath(product.slug, product.id);
       entries.set(path, {
         url: new URL(path, siteConfig.url).href,
         lastModified: product.updatedAt,

@@ -1,43 +1,4 @@
-/**
- * Lib: api
- *
- * Rôle du fichier :
- *   Client API centralisé du frontend. Regroupe :
- *     1. la lecture de l'URL de base (NEXT_PUBLIC_API_URL) ;
- *     2. un helper `request()` qui fait le fetch + gère les erreurs ;
- *     3. les fonctions publiques (getProducts, getProductBySlug,
- *        getCategories) consommées par les pages ;
- *     4. les « mappers » qui convertissent les réponses API
- *        (src/types/api.ts) vers les types métier du frontend
- *        (src/types/catalog.ts), sans toucher aux composants existants.
- *
- * Où il est utilisé :
- *   - Bloc 3+ : app/boutique, app/categories, app/produit/[slug]
- *     (ces pages ne sont PAS encore connectées au Bloc 2).
- *
- * Prérequis / infos utiles :
- *   - À appeler depuis des Server Components uniquement pour le Jour 21
- *     (fetch côté serveur, aucune clé exposée).
- *   - `fetch` n'est PAS mis en cache par défaut depuis Next.js 15+. On
- *     choisit ici explicitement `next: { revalidate: 60 }` (ISR doux) :
- *     le catalogue est rafraîchi au plus toutes les 60 s.
- *   - Toute fonction lève une `Error` lisible en cas d'échec : la page
- *     concernée la rattrapera via son fichier `error.tsx` (Bloc 3+).
- *
- * Notes pour GitHub Copilot / autocompletion :
- *   - Limites connues des mappers (champs absents de l'API) :
- *       icon (produit/catégorie) -> icône Bootstrap générique
- *       productCount (catégorie) -> compteur renvoyé par l'API
- *   - Détail produit : l'API expose /api/products/:sellerSlug/:productSlug
- *     (route composite). Le frontend n'a que /produit/[slug]. SOLUTION
- *     TEMPORAIRE validée (option B Jour 21) : on cherche le produit via
- *     la liste (?q=slug) puis match exact sur `slug`.
- *     LIMITE CONNUE : un slug produit n'est unique QUE par vendeur. Si
- *     deux vendeurs utilisent le même slug, le premier trouvé est
- *     retourné. La vraie solution future sera la route
- *     /produit/[sellerSlug]/[productSlug] (hors Jour 21).
- */
-
+/** Catalogue public. Les contrôles de commande utilisent un devis sans cache. */
 import type {
   ApiCategory,
   ApiListData,
@@ -79,7 +40,8 @@ async function request<TData>(path: string): Promise<ApiResponse<TData>> {
 
   let res: Response;
   try {
-    res = await fetch(url, { next: { revalidate: REVALIDATE_SECONDS } });
+    const detail = /[?&](id|slug)=/.test(path);
+    res = await fetch(url, detail ? { cache: "no-store" } : { next: { revalidate: REVALIDATE_SECONDS } });
   } catch {
     throw new Error(
       "Impossible de joindre le serveur Marché Fooly. Vérifiez votre connexion.",
@@ -246,7 +208,7 @@ function toProductImages(api: ApiProduct): ProductItem["images"] {
  * (cf. commentaire d'en-tête « Limites connues »).
  */
 export function toProductItem(api: ApiProduct): ProductItem {
-  const inStock = api.stockQuantity > 0;
+  const inStock = api.status === "active" && api.stockQuantity > 0;
   const images = toProductImages(api);
   const coverImageUrl = images[0]?.url || resolveApiMediaUrl(api.coverImageUrl);
   const coverThumbUrl =
@@ -267,7 +229,7 @@ export function toProductItem(api: ApiProduct): ProductItem {
     categoryName: refCategoryName(api.category),
     badge: api.isFeatured ? "Populaire" : undefined,
     stockLabel: inStock ? "En stock" : "Rupture de stock",
-    stockQuantity: api.stockQuantity,
+    stockQuantity: inStock ? api.stockQuantity : 0,
     inStock,
     sku: api.sku,
     coverImageUrl,
@@ -306,28 +268,26 @@ export type GetProductsParams = {
   q?: string;
   limit?: number;
   page?: number;
+  sort?: string;
+  maxPrice?: number;
+  stock?: number;
+  id?: string;
+  slug?: string;
+  bounds?: number;
 };
 
 /** Pagination publique, utilisée aussi pour parcourir tout le sitemap. */
 export async function getPublicProductsPage(
   params: GetProductsParams = {},
-): Promise<ApiListData<ApiProduct>> {
+): Promise<ApiListData<ApiProduct> & { priceLimits?: { min: number; max: number } }> {
   const query = buildQuery({
-    category: params.category,
-    q: params.q,
+    ...params,
     limit: params.limit ?? 100,
-    page: params.page,
   });
   const body = await request<ApiListData<ApiProduct>>(`/api/products${query}`);
   return body.data;
 }
 
-/**
- * Récupère la liste publique des produits.
- * Filtres serveur disponibles : category (slug), q (recherche), limit.
- * Les autres filtres boutique (prix, stock, promo...) restent gérés
- * côté frontend (option A validée Jour 21).
- */
 export async function getProducts(
   params: GetProductsParams = {},
 ): Promise<ProductItem[]> {
@@ -335,38 +295,21 @@ export async function getProducts(
   return data.items.map(toProductItem);
 }
 
-/**
- * Récupère un produit par son seul slug (solution TEMPORAIRE — option B).
- * Recherche via la liste (?q=slug) puis match exact sur `slug`.
- * @returns Le produit, ou `null` si aucun produit ne correspond.
- */
-export async function getProductBySlug(
-  slug: string,
-): Promise<ProductItem | null> {
-  let normalizedSlug = slug;
-  try {
-    normalizedSlug = decodeURIComponent(slug);
-  } catch {
-    normalizedSlug = slug;
-  }
-  normalizedSlug = normalizedSlug.trim().toLowerCase();
-
-  const byExactSlug = (product: ProductItem) => product.slug === normalizedSlug;
-  const candidates = await getProducts({ q: normalizedSlug, limit: 100 });
-  const directMatch = candidates.find(byExactSlug);
-  if (directMatch) return directMatch;
-
-  // Fallback production: certains backends deployes ne cherchent pas encore
-  // dans le champ `slug` pour ?q=. On recharge alors la liste publique et on
-  // matche le slug exact cote frontend.
-  const allProducts = await getProducts({ limit: 100 });
-  return allProducts.find(byExactSlug) ?? null;
+// Les anciens liens ne doivent jamais attribuer l'achat au premier vendeur
+// trouvé. Deux correspondances suffisent à détecter une adresse ambiguë.
+export async function getProductBySlug(segment: string): Promise<ProductItem | null> {
+  const match = /^([a-z0-9]+(?:-[a-z0-9]+)*)(?:~([a-f0-9]{24}))?$/.exec(segment.toLowerCase());
+  if (!match) return null;
+  const [, slug, id] = match;
+  const products = await getProducts(id ? { id, limit: 1 } : { slug, limit: 2 });
+  if (id) return products.find((item) => item.productId === id) ?? null;
+  return products.length === 1 && products[0].slug === slug ? products[0] : null;
 }
 
 /** Récupère la liste publique des catégories actives (triées par sortOrder). */
 export async function getCategories(): Promise<CategoryItem[]> {
   const body = await request<ApiListData<ApiCategory>>("/api/categories");
-  return body.data.items.map(toCategoryItem);
+  return body.data.items.map(toCategoryItem).sort((a, b) => Number(b.productCount > 0) - Number(a.productCount > 0));
 }
 
 /** Option de catégorie pour un <select> (conserve l'`id` ObjectId). */

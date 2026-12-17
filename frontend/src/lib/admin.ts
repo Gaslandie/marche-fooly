@@ -123,6 +123,7 @@ export type AdminProduct = {
   price: number;
   currency: string;
   stockQuantity: number;
+  deliveryFee?: number;
   status: string;
   isFeatured: boolean;
   category: AdminRef;

@@ -1,3 +1,4 @@
+import Pagination, { pageNumber, type ListProps } from "@/components/common/Pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -17,19 +18,20 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function FavorisPage() {
+export default async function FavorisPage({ searchParams }: ListProps) {
+  const page = pageNumber((await searchParams).page);
   const user = await getCurrentUser();
   if (!user) redirect("/mon-compte?retour=/favoris");
 
   const [favoritesResult, productSuggestions] = await Promise.all([
-    getMyFavorites({ limit: 50 }),
+    getMyFavorites({ limit: 50, page }),
     getProducts({ limit: 8 }),
   ]);
 
   const wishlistProducts = favoritesResult?.items.map((item) => item.product) ?? [];
-  const favoriteSlugs = new Set(wishlistProducts.map((product) => product.slug));
+  const favoriteIds = new Set(wishlistProducts.map((product) => product.productId));
   const suggested = productSuggestions
-    .filter((p) => !favoriteSlugs.has(p.slug))
+    .filter((p) => !favoriteIds.has(p.productId))
     .slice(0, 4);
 
   const inStockCount = wishlistProducts.filter((p) => p.inStock).length;
@@ -93,6 +95,7 @@ export default async function FavorisPage() {
               ) : (
                 <WishlistToolbar products={wishlistProducts} />
               )}
+              <Pagination path="/favoris" pagination={favoritesResult?.pagination} />
             </div>
 
             {/* Right column – summary + tip */}
@@ -102,18 +105,18 @@ export default async function FavorisPage() {
 
                 <div className={styles.summaryStat}>
                   <span>Total favoris</span>
-                  <strong>{wishlistProducts.length}</strong>
+                  <strong>{favoritesResult?.pagination.total ?? "—"}</strong>
                 </div>
                 <div className={styles.summaryStat}>
-                  <span>En stock</span>
+                  <span>En stock sur cette page</span>
                   <strong>{inStockCount}</strong>
                 </div>
                 <div className={styles.summaryStat}>
-                  <span>Indisponibles</span>
+                  <span>Indisponibles sur cette page</span>
                   <strong>{unavailableCount}</strong>
                 </div>
                 <div className={styles.summaryStat}>
-                  <span>Vendeurs</span>
+                  <span>Vendeurs sur cette page</span>
                   <strong>{vendorCount}</strong>
                 </div>
 
@@ -161,7 +164,7 @@ export default async function FavorisPage() {
 
           <div className="row g-4">
             {suggested.map((p) => (
-              <div key={p.slug} className="col-sm-6 col-lg-3">
+              <div key={p.productId} className="col-sm-6 col-lg-3">
                 <ProductCard product={p} />
               </div>
             ))}

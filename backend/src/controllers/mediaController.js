@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { activeCategoryIds } = require("../services/publicCatalog");
 
 const { getBucket } = require("../services/productImageService");
 const Product = require("../models/Product");
@@ -75,7 +76,9 @@ const getProductImage = async (req, res, next) => {
     }
 
     const references = productReferences(fileId, file.metadata.ownerSeller);
-    const isPublic = Boolean(await Product.exists({
+    const approved = await SellerProfile.exists({ _id: file.metadata.ownerSeller, status: "approved" });
+    const isPublic = approved && Boolean(await Product.exists({
+      category: { $in: await activeCategoryIds() },
       ...references,
       status: { $in: ["active", "out_of_stock"] },
     }));

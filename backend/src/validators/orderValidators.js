@@ -22,7 +22,9 @@
  * Regles de securite / metier (cf. decisions Jour 19):
  *   - Le CLIENT envoie strictement: items[{product,quantity}],
  *     paymentMethod, fulfillmentMethod, shippingAddress (si home_delivery),
- *     customerPhone, notes.
+ *     customerPhone, notes, attemptId, quoteId et éventuellement accountId.
+ *     accountId évite les achats après un changement de compte dans un autre onglet.
+ *     Seule la session authentifiée détermine le client.
  *   - Au PATCH status: { status } et, pour une annulation,
  *     cancellationReason (obligatoire cote vendeur, cf. controleur).
  *     cancelledBy est derive du JWT, jamais lu du body.
@@ -88,6 +90,7 @@ const FORBIDDEN_ITEM_FIELDS = [
 
 // Whitelist body au POST.
 const CREATE_ORDER_ALLOWED_FIELDS = [
+  "attemptId", "quoteId",
   "items",
   "paymentMethod",
   "fulfillmentMethod",
@@ -120,21 +123,35 @@ const forbidItemValidators = FORBIDDEN_ITEM_FIELDS.map((field) =>
 
 // --- POST /api/orders ------------------------------------------------------
 
-const createOrderValidators = [
-  ...forbidValidators(FORBIDDEN_AT_CREATE),
-  ...forbidItemValidators,
-
+const basketValidators = [
   body("items")
     .isArray({ min: 1, max: 50 })
     .withMessage("items: tableau de 1 a 50 articles"),
   body("items.*.product")
     .custom(isObjectIdString)
-    .withMessage("items[].product: ObjectId valide requis"),
+    .withMessage("items[].product: ObjectId valide requis")
+    .bail()
+    .toLowerCase(),
   body("items.*.quantity")
     .isInt({ min: 1, max: 100, allow_leading_zeroes: false })
     .withMessage("items[].quantity: entier entre 1 et 100")
     .toInt(),
+];
 
+const quoteValidators = [
+  ...basketValidators,
+  body("accountId").optional().custom(isObjectIdString),
+  body("attemptId").optional().isString().bail().isUUID(4),
+];
+
+const createOrderValidators = [
+  ...forbidValidators(FORBIDDEN_AT_CREATE),
+  ...forbidItemValidators,
+
+  ...basketValidators,
+  body("accountId").optional().custom(isObjectIdString),
+  body("attemptId").isString().bail().isUUID(4),
+  body("quoteId").isString().bail().matches(/^[a-f0-9]{64}$/),
   body("paymentMethod")
     .isString()
     .bail()
@@ -248,6 +265,8 @@ const paramReferenceValidator = [
 // --- Query (listings) ------------------------------------------------------
 
 const listOrdersQueryValidators = [
+  query("summary").optional().isString().bail().equals("1"),
+  query("q").optional().isString().bail().trim().toUpperCase().matches(/^[A-Z0-9-]{1,24}$/),
   query("page")
     .optional()
     .isInt({ min: 1, max: 10000 })
@@ -265,6 +284,7 @@ const listOrdersQueryValidators = [
 ];
 
 module.exports = {
+  quoteValidators,
   createOrderValidators,
   updateOrderStatusValidators,
   paramReferenceValidator,

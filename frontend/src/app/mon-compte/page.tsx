@@ -156,11 +156,8 @@ export default async function MonComptePage() {
                     },
                     {
                       icon: "bi bi-cash-stack",
-                      value: formatPrice(
-                        orderStats?.totalSpent ?? 0,
-                        "GNF",
-                      ),
-                      label: "Total dépensé",
+                      value: orderStats ? formatPrice(orderStats.totalSpent, "GNF") : "—",
+                      label: "Total livré",
                       color: "var(--mf-blue)",
                     },
                   ].map(({ icon, value, label, color }) => (

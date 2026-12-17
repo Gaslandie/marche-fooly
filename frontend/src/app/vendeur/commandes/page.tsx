@@ -17,6 +17,7 @@
  *     état d'erreur inline (loading.tsx/error.tsx complètent).
  */
 
+import Pagination, { pageNumber, type ListProps } from "@/components/common/Pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -31,14 +32,15 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function VendeurCommandesPage() {
+export default async function VendeurCommandesPage({ searchParams }: ListProps) {
+  const page = pageNumber((await searchParams).page);
   const user = await getCurrentUser();
   if (!user) redirect("/mon-compte");
 
   const profile = await getMySellerProfile();
   if (!profile || profile.status !== "approved") redirect("/vendeur");
 
-  const result = await getSellerOrders();
+  const result = await getSellerOrders(page);
   const loadError = result === null;
   const orders = result?.items ?? [];
 
@@ -82,6 +84,7 @@ export default async function VendeurCommandesPage() {
       ) : (
         <SellerOrderList orders={orders} />
       )}
+      <Pagination path="/vendeur/commandes" pagination={result?.pagination} />
     </section>
   );
 }

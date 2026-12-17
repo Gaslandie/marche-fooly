@@ -140,7 +140,7 @@ export default function ProductFilters({
                     className="form-range"
                     min={minPriceLimit}
                     max={maxPriceLimit}
-                    step={5000}
+                    step={1}
                     name="maxPrice"
                     value={rangeValue}
                     onChange={(event) => setRangeValue(event.target.value)}

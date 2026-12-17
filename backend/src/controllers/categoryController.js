@@ -47,6 +47,7 @@
 
 const Category = require("../models/Category");
 const Product = require("../models/Product");
+const { approvedSellerIds } = require("../services/publicCatalog");
 const {
   PUBLIC_PRODUCT_STATUSES,
 } = require("../validators/productValidators");
@@ -193,6 +194,7 @@ const listPublic = async (req, res, next) => {
           {
             $match: {
               category: { $in: categoryIds },
+              seller: { $in: await approvedSellerIds() },
               status: { $in: PUBLIC_PRODUCT_STATUSES },
             },
           },
@@ -243,6 +245,7 @@ const getPublicBySlug = async (req, res, next) => {
 
     const productCount = await Product.countDocuments({
       category: category._id,
+      seller: { $in: await approvedSellerIds() },
       status: { $in: PUBLIC_PRODUCT_STATUSES },
     });
 

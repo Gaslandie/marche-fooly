@@ -14,6 +14,7 @@ const accountLinks = [
   { href: "/mon-compte", label: "Mon compte" },
   { href: "/commandes", label: "Mes commandes" },
   { href: "/aide", label: "Centre d'aide" },
+  { href: "/conditions", label: "Conditions et confidentialité" },
   { href: "/contact", label: "Contact" },
 ] as const;
 

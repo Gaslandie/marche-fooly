@@ -92,28 +92,27 @@ export async function backendJson(
   return { status: res.status, ok: res.ok, body };
 }
 
-/**
- * Récupère l'utilisateur connecté en validant la session côté serveur :
- * lit le cookie, interroge GET /api/auth/me du backend.
- *
- * @returns l'utilisateur si la session est valide, sinon `null`.
- *          Ne lève jamais : toute erreur (réseau, token expiré...) est
- *          traitée comme « non connecté ».
- */
-// React cache déduplique dans une requête ; aucun cache persistant de session.
-export const getCurrentUser = cache(async (): Promise<AuthUser | null> => {
+// Un refus ou une expiration ferme la session. Une panne ne doit pas
+// proposer au client de ressaisir ses identifiants ni charger un autre panier.
+export const getSession = cache(async (): Promise<{ user: AuthUser | null; unavailable: boolean }> => {
   const token = await readAuthToken();
-  if (!token) return null;
-
+  const guest = { user: null, unavailable: false };
+  if (!token) return guest;
+  const unavailable = { user: null, unavailable: true };
   try {
-    const res = await fetch(`${getBackendUrl()}/api/auth/me`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
+    const res = await fetch(getBackendUrl() + "/api/auth/me", {
+      headers: { Authorization: "Bearer " + token },
+      cache: "no-store", signal: AbortSignal.timeout(10000),
     });
-    if (!res.ok) return null;
+    if (res.status === 401 || res.status === 403) return guest;
+    if (!res.ok) return unavailable;
     const body = (await res.json()) as { data?: { user?: AuthUser } };
-    return body?.data?.user ?? null;
+    return body.data?.user ? { user: body.data.user, unavailable: false } : unavailable;
   } catch {
-    return null;
+    return unavailable;
   }
 });
+
+export async function getCurrentUser(): Promise<AuthUser | null> {
+  return (await getSession()).user;
+}

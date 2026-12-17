@@ -155,6 +155,11 @@ export default function AddToCartButton({
 
   function handleClick() {
     if (!canAdd) return;
+    const desired = mode === "set" ? quantity : quantity + inCartQty;
+    if (desired > Math.min(100, product.stockQuantity)) {
+      showFeedback("error", "Quantité supérieure au stock disponible.");
+      return;
+    }
 
     const input = {
       productId: product.productId as string,
@@ -164,6 +169,7 @@ export default function AddToCartButton({
       vendor: product.vendor,
       icon: product.icon,
       imageUrl: product.coverThumbUrl || product.coverImageUrl || "",
+      stock: product.stockQuantity,
       price: product.price,
       currency: product.currency,
       quantity,
@@ -223,7 +229,7 @@ export default function AddToCartButton({
             compact
             value={inCartQty}
             min={0}
-            max={99}
+            max={Math.min(100, product.stockQuantity)}
             onChange={(next) =>
               updateQuantity(product.productId as string, next)
             }

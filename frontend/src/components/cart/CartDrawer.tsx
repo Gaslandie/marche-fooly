@@ -30,6 +30,8 @@
 
 "use client";
 
+import BasketStatus from "./BasketStatus";
+import { productPath } from "@/lib/productPath";
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
@@ -47,7 +49,7 @@ export default function CartDrawer() {
 }
 
 function DrawerContent({ onClose }: { onClose: () => void }) {
-  const { lines, totalQuantity, subtotalDisplay, updateQuantity, removeItem } =
+  const { lines, totalQuantity, subtotalDisplay, updateQuantity, removeItem, quote, problem } =
     useCart();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -155,7 +157,7 @@ function DrawerContent({ onClose }: { onClose: () => void }) {
                 </span>
               </div>
               <p className="text-secondary small mb-3">
-                Livraison calculée à l&apos;étape suivante.
+                {quote ? "Avec livraison · " + formatPrice(quote.subtotal + quote.deliveryFee, currency) : null}
               </p>
             </>
           )}
@@ -163,14 +165,15 @@ function DrawerContent({ onClose }: { onClose: () => void }) {
           <div className="d-grid gap-2">
             {!isEmpty && (
               <>
-                <Link
+                <BasketStatus />
+                {quote && !problem && <Link
                   href="/checkout"
                   className="btn btn-warning fw-bold"
                   onClick={onClose}
                 >
                   <i className="bi bi-bag-check me-1" aria-hidden="true"></i>
                   Passer commande
-                </Link>
+                </Link>}
                 <Link
                   href="/panier"
                   className="btn btn-outline-dark"
@@ -214,7 +217,7 @@ function DrawerLine({
 
       <div>
         <h3 className={styles.lineName}>
-          <Link href={`/produit/${encodeURIComponent(line.productSlug)}`} onClick={onNavigate}>
+          <Link href={productPath(line.productSlug, line.productId)} onClick={onNavigate}>
             {line.name}
           </Link>
         </h3>
@@ -226,7 +229,7 @@ function DrawerLine({
             compact
             value={line.quantity}
             min={0}
-            max={100}
+            max={Math.max(1, Math.min(100, line.stock ?? line.quantity))}
             onChange={onQuantityChange}
           />
           <span className={styles.linePrice}>

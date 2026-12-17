@@ -1,3 +1,4 @@
+import { productPath } from "@/lib/productPath";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import AddToCartButton from "@/components/cart/AddToCartButton";
@@ -60,7 +61,7 @@ export default function ProductCard({ product, view = "grid", mediaAction, headi
               iconOnly
             />
             <Link
-              href={`/produit/${encodeURIComponent(product.slug)}`}
+              href={productPath(product.slug, product.productId)}
               className={`btn btn-outline-dark ${styles.productIconButton}`}
               aria-label={`Voir ${product.name}`}
               title={`Voir ${product.name}`}

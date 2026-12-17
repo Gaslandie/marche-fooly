@@ -51,6 +51,8 @@ test("notifications et favoris : changer de compte ou injecter un autre proprié
     return { modifiedCount: rows.length };
   });
   const favorites = [{ user: ids[1], product: productId }];
+  t.mock.method(require("../src/models/SellerProfile"), "distinct", async () => ids);
+  t.mock.method(require("../src/models/Category"), "distinct", async () => ids);
   t.mock.method(Favorite, "deleteOne", async query => {
     const index = favorites.findIndex(row => row.user === query.user && row.product === query.product);
     if (index >= 0) favorites.splice(index, 1);
@@ -96,7 +98,7 @@ test("produits : propriétaire réel, rôle retiré et champs administrateur", a
   t.mock.method(SellerProfile, "findOne", query => ({ select() { return this; }, lean: async () => approved ? { _id: query.user === ids[0] ? sellerId : ids[1] } : null }));
   const run = async (role, user, body) => {
     const res = response();
-    await update({ user: { _id: user, role }, params: { id: productId }, body }, res, error => { throw error; });
+    await update({ get: () => undefined, user: { _id: user, role }, params: { id: productId }, body }, res, error => { throw error; });
     return res;
   };
   assert.equal((await run("seller", ids[1], { name: "Intrusion" })).statusCode, 403);

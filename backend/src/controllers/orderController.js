@@ -31,9 +31,7 @@
  *     "archived" -> 422.
  *   - Snapshot productName + unitPrice a la creation (proteger l'historique
  *     si le vendeur modifie le produit plus tard).
- *   - DECREMENT STOCK ATOMIQUE via findOneAndUpdate avec condition
- *     stockQuantity >= q. En cas d'echec partiel, COMPENSATION manuelle
- *     (restitution des items deja decrementes).
+ *   - Réservation et commande dans une seule transaction MongoDB.
  *   - deliveryFee:
  *       seller_pickup        -> 0
  *       home_delivery        -> max(product.deliveryFee) des items non-gratuits
@@ -94,13 +92,13 @@ const { ADMIN_OPERATION_ROLES } = require("../models/shared/constants");
 const {
   CREATE_ORDER_ALLOWED_FIELDS,
 } = require("../validators/orderValidators");
-const { generateOrderReference } = require("../utils/orderReference");
+const { CheckoutError, placeOrder, readBasket, orderId } = require("../services/checkout");
 const {
   notifyOrderCreated,
   notifyOrderStatusChanged,
 } = require("../services/notificationEvents");
 
-const MAX_REFERENCE_RETRIES = 3;
+
 
 // --- Serialisation ---------------------------------------------------------
 
@@ -177,13 +175,6 @@ const STATUS_TRANSITIONS = {
   cancelled: {},
 };
 
-const computeDeliveryFee = (fulfillmentMethod, productsData) => {
-  if (fulfillmentMethod === "seller_pickup") return 0;
-  const paying = productsData.filter((p) => !p.isFreeDelivery);
-  if (paying.length === 0) return 0;
-  return Math.max(...paying.map((p) => p.deliveryFee || 0));
-};
-
 // Retourne l'acteur metier ("customer" | "seller" | "admin" | "staff" | null)
 // pour un order donne et un req.
 const determineActor = async (order, req) => {
@@ -202,163 +193,63 @@ const determineActor = async (order, req) => {
   return null;
 };
 
-const restoreStock = async (items) => {
-  for (const item of items) {
-    await Product.findByIdAndUpdate(item.product, {
-      $inc: { stockQuantity: item.quantity },
+const checkoutFailure = (error, res, next) => {
+  if (error instanceof CheckoutError) {
+    return res.status(error.status).json({ success: false, message: error.message, data: null });
+  }
+  if (error.code === 20 || error.name === "MongoServerSelectionError") {
+    return res.status(503).json({
+      success: false, message: "Commandes temporairement indisponibles. Conservez votre panier et réessayez.", data: null,
     });
+  }
+  return next(error);
+};
+
+const quote = async (req, res, next) => {
+  try {
+    if (req.body.accountId && req.body.accountId !== String(req.user?._id)) {
+      throw new CheckoutError("Votre compte a changé. Rechargez la page.", 409);
+    }
+    // Après une réponse perdue, retrouver la commande même si le dernier
+    // article vient de partir. Ne jamais chercher dans le compte d'un tiers.
+    if (req.user && req.body.attemptId) {
+      const found = await Order.findOne({
+        _id: orderId(req.user._id, req.body.attemptId), customer: req.user._id,
+      }).select("reference").lean();
+      if (found) return res.json({ success: true, data: { reference: found.reference } });
+    }
+    const { quote: prices } = await readBasket(req.body.items);
+    return res.json({ success: true, data: { quote: prices } });
+  } catch (error) {
+    return checkoutFailure(error, res, next);
   }
 };
 
-// --- POST /api/orders ------------------------------------------------------
-
 const create = async (req, res, next) => {
   try {
-    // Whitelist body
-    const payload = {};
-    for (const field of CREATE_ORDER_ALLOWED_FIELDS) {
-      if (Object.prototype.hasOwnProperty.call(req.body, field)) {
-        payload[field] = req.body[field];
-      }
+    if (req.body.accountId && req.body.accountId !== String(req.user._id)) {
+      throw new CheckoutError("Votre compte a changé. Rechargez la page.", 409);
     }
-
-    // 1) Verifier fulfillment + shippingAddress coherent
-    if (payload.fulfillmentMethod === "home_delivery") {
-      const a = payload.shippingAddress || {};
-      if (!a.street || !a.city) {
-        return res.status(422).json({
-          success: false,
-          message:
-            "shippingAddress.street et shippingAddress.city sont requis pour home_delivery",
-          data: null,
-        });
-      }
+    const payload = Object.fromEntries(CREATE_ORDER_ALLOWED_FIELDS.map((key) => [key, req.body[key]]));
+    const delivery = payload.fulfillmentMethod === "home_delivery";
+    if (delivery && (!payload.shippingAddress?.street || !payload.shippingAddress?.city)) {
+      throw new CheckoutError("Rue et ville requises pour la livraison.");
     }
-
-    // 2) Charger les produits demandes
-    const requestedItems = payload.items || [];
-    const productIds = requestedItems.map((i) => i.product);
-    const products = await Product.find({ _id: { $in: productIds } });
-
-    if (products.length !== productIds.length) {
-      return res.status(422).json({
-        success: false,
-        message: "Un ou plusieurs produits sont introuvables",
-        data: null,
+    if (payload.paymentMethod !== (delivery ? "cash_on_delivery" : "pay_on_pickup")) {
+      throw new CheckoutError("Le mode de paiement ne correspond pas au mode de réception.");
+    }
+    const { order, created } = await placeOrder(req.user._id, payload);
+    if (created) {
+      await notifyOrderCreated({ order }).catch(() => {
+        console.warn("Notifications création commande indisponibles");
       });
     }
-
-    const productsById = new Map(products.map((p) => [p._id.toString(), p]));
-
-    // 3) Tous les produits doivent etre status="active"
-    //    (out_of_stock visible mais NON commandable, draft/archived idem)
-    for (const p of products) {
-      if (p.status !== "active") {
-        return res.status(422).json({
-          success: false,
-          message: `Produit non commandable: ${p.name} (status: ${p.status})`,
-          data: { productId: p._id.toString() },
-        });
-      }
-    }
-
-    // 4) Mono-vendeur strict: tous les produits doivent avoir le meme seller
-    const sellerIds = [...new Set(products.map((p) => p.seller.toString()))];
-    if (sellerIds.length > 1) {
-      return res.status(422).json({
-        success: false,
-        message:
-          "Panier multi-vendeur non supporte. Creer une commande par vendeur.",
-        data: null,
-      });
-    }
-    const sellerId = sellerIds[0];
-
-    // 5) Snapshot items + decrement stock atomique avec compensation
-    const decrementedItems = [];
-    const snapshotItems = [];
-    for (const requested of requestedItems) {
-      const product = productsById.get(requested.product);
-      const quantity = requested.quantity;
-
-      const updated = await Product.findOneAndUpdate(
-        { _id: product._id, stockQuantity: { $gte: quantity } },
-        { $inc: { stockQuantity: -quantity } },
-      );
-      if (!updated) {
-        // Compensation: restituer les decrement deja effectues
-        await restoreStock(decrementedItems);
-        return res.status(422).json({
-          success: false,
-          message: `Stock insuffisant pour: ${product.name}`,
-          data: { productId: product._id.toString() },
-        });
-      }
-      decrementedItems.push({
-        product: product._id,
-        quantity,
-      });
-      snapshotItems.push({
-        product: product._id,
-        productName: product.name,
-        sku: product.sku || "",
-        unitPrice: product.price,
-        quantity,
-        // subtotal sera recalcule par le pre-validate hook
-      });
-    }
-
-    // 6) deliveryFee selon regle metier (decision D)
-    const deliveryFee = computeDeliveryFee(
-      payload.fulfillmentMethod,
-      products,
-    );
-
-    // 7) Construire le doc et tenter la creation avec retry sur E11000 reference
-    let created = null;
-    for (let attempt = 0; attempt < MAX_REFERENCE_RETRIES; attempt += 1) {
-      try {
-        created = await Order.create({
-          reference: generateOrderReference(),
-          customer: req.user._id,
-          seller: sellerId,
-          items: snapshotItems,
-          status: "pending",
-          paymentMethod: payload.paymentMethod,
-          fulfillmentMethod: payload.fulfillmentMethod,
-          currency: "GNF",
-          deliveryFee,
-          shippingAddress: payload.shippingAddress || {},
-          customerPhone: payload.customerPhone,
-          notes: payload.notes || "",
-        });
-        break;
-      } catch (error) {
-        const isRefCollision =
-          error &&
-          error.code === 11000 &&
-          error.keyPattern &&
-          error.keyPattern.reference;
-        if (isRefCollision && attempt < MAX_REFERENCE_RETRIES - 1) {
-          continue;
-        }
-        // Tout autre echec (incluant validation, version, etc.) -> compenser le stock
-        await restoreStock(decrementedItems);
-        throw error;
-      }
-    }
-
-    await notifyOrderCreated({ order: created }).catch(() => {
-      console.warn("Notifications creation commande indisponibles");
-    });
-
-    return res.status(201).json({
-      success: true,
-      message: "Commande creee",
-      data: { order: toPublicOrder(created) },
+    return res.status(created ? 201 : 200).json({
+      success: true, message: created ? "Commande créée" : "Commande déjà enregistrée",
+      data: { order: toPublicOrder(order) },
     });
   } catch (error) {
-    return next(error);
+    return checkoutFailure(error, res, next);
   }
 };
 
@@ -372,10 +263,11 @@ const listMine = async (req, res, next) => {
 
     const filter = { customer: req.user._id };
     if (req.query.status) filter.status = req.query.status;
+    if (req.query.q) filter.reference = { $regex: req.query.q };
 
     const [items, total] = await Promise.all([
       Order.find(filter)
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
         .limit(limit)
         .populate("seller", "storeName slug"),
@@ -412,7 +304,7 @@ const statsMine = async (req, res, next) => {
           totalOrders: { $sum: 1 },
           totalSpent: {
             $sum: {
-              $cond: [{ $ne: ["$status", "cancelled"] }, "$totalAmount", 0],
+              $cond: [{ $eq: ["$status", "delivered"] }, "$totalAmount", 0],
             },
           },
           deliveredCount: {
@@ -478,13 +370,22 @@ const listSeller = async (req, res, next) => {
     const filter = { seller: req.sellerProfile._id };
     if (req.query.status) filter.status = req.query.status;
 
-    const [items, total] = await Promise.all([
+    const [items, total, summary] = await Promise.all([
       Order.find(filter)
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
         .limit(limit)
         .populate("seller", "storeName slug"),
       Order.countDocuments(filter),
+      req.query.summary ? Order.aggregate([
+        { $match: { seller: req.sellerProfile._id } },
+        { $group: {
+          _id: null,
+          pending: { $sum: { $cond: [{ $eq: ["$status", "pending"] }, 1, 0] } },
+          delivered: { $sum: { $cond: [{ $eq: ["$status", "delivered"] }, "$totalAmount", 0] } },
+        } },
+        { $project: { _id: 0 } },
+      ]) : null,
     ]);
 
     return res.status(200).json({
@@ -492,6 +393,7 @@ const listSeller = async (req, res, next) => {
       message: "Liste des commandes vendeur",
       data: {
         items: items.map(toPublicOrder),
+        ...(summary ? { summary: summary[0] ?? { pending: 0, delivered: 0 } } : {}),
         pagination: {
           page,
           limit,
@@ -602,12 +504,6 @@ const updateStatus = async (req, res, next) => {
         });
       }
 
-      await restoreStock(
-        order.items.map((it) => ({
-          product: it.product,
-          quantity: it.quantity,
-        })),
-      );
       order.cancelledAt = new Date();
       // Acteur derive du JWT (determineActor), jamais du body.
       order.cancelledBy = actor;
@@ -618,7 +514,23 @@ const updateStatus = async (req, res, next) => {
     }
 
     order.status = target;
-    await order.save();
+    if (target === "cancelled") {
+      // Le contrôle de version de la commande décide qui peut rendre le stock.
+      // Une erreur en milieu de boucle annule aussi le changement de statut.
+      await Order.db.transaction(async (session) => {
+        await order.save({ session });
+        for (const line of order.items) {
+          const restored = await Product.findOneAndUpdate(
+            { _id: line.product, seller: order.seller },
+            { $inc: { stockQuantity: line.quantity, version: 1 } },
+            { session, projection: { _id: 1 } },
+          );
+          if (!restored) throw new CheckoutError("Article introuvable. Annulation non enregistrée.", 409);
+        }
+      });
+    } else {
+      await order.save();
+    }
 
     await notifyOrderStatusChanged({
       order,
@@ -644,12 +556,13 @@ const updateStatus = async (req, res, next) => {
         data: null,
       });
     }
-    return next(error);
+    return checkoutFailure(error, res, next);
   }
 };
 
 module.exports = {
   create,
+  quote,
   listMine,
   statsMine,
   listSeller,

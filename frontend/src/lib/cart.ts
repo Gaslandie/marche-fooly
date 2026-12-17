@@ -27,7 +27,7 @@
 import type { CartLine, CartState } from "@/types/cart";
 
 /** Clé `localStorage` du panier (versionnée pour migration future). */
-export const CART_STORAGE_KEY = "mf_cart_v1";
+export const CART_STORAGE_KEY = "mf_cart_v2";
 
 /** Nombre maximum de lignes (aligné backend : `items` max 50). */
 export const CART_MAX_LINES = 50;
@@ -60,14 +60,16 @@ export function isValidLine(line: unknown): line is CartLine {
   if (!line || typeof line !== "object") return false;
   const l = line as Partial<CartLine>;
   return (
-    typeof l.productId === "string" && l.productId.length > 0 &&
+    typeof l.productId === "string" && /^[a-f0-9]{24}$/.test(l.productId) &&
     typeof l.productSlug === "string" && l.productSlug.length > 0 &&
     typeof l.sellerSlug === "string" && l.sellerSlug.length > 0 &&
     typeof l.name === "string" &&
     typeof l.vendor === "string" &&
     typeof l.icon === "string" &&
     typeof l.price === "number" && Number.isFinite(l.price) &&
-    typeof l.currency === "string" &&
+    l.currency === "GNF" &&
+    (l.stock === undefined || (Number.isSafeInteger(l.stock) && l.stock >= 0)) &&
+    (l.imageUrl === undefined || (typeof l.imageUrl === "string" && /^(?:https?:\/\/|\/(?!\/))/.test(l.imageUrl))) &&
     typeof l.quantity === "number" && Number.isFinite(l.quantity)
   );
 }
@@ -100,5 +102,10 @@ export function safeParseStored(raw: string | null): CartState {
 
   // Sécurité mono-vendeur : ne conserve que les lignes du 1er vendeur.
   const firstSeller = lines[0].sellerSlug;
-  return { lines: lines.filter((l) => l.sellerSlug === firstSeller) };
+  const attemptId = (parsed as CartState).attemptId;
+  return {
+    lines: lines.filter((l) => l.sellerSlug === firstSeller),
+    attemptId: typeof attemptId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(attemptId)
+      ? attemptId : undefined,
+  };
 }

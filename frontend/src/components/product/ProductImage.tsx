@@ -1,19 +1,18 @@
+"use client";
+
 import Image, { type ImageProps } from "next/image";
+import { useState } from "react";
 
-/** Les anciens médias externes restent affichables sans élargir la liste autorisée. */
-function canOptimize(src: string): boolean {
-  if (src.startsWith("/images/")) return true;
-  try {
-    const url = new URL(src);
-    const api = new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000");
-    // Next bloque les IP locales ; en développement on conserve le chargement direct.
-    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    return !local && url.origin === api.origin && url.pathname.startsWith("/api/media/images/");
-  } catch {
-    return false;
-  }
-}
-
+// Le serveur fournit déjà un WebP léger pour les listes et un grand pour
+// la fiche. L'accès passe toujours par les contrôles du service média.
 export default function ProductImage(props: Omit<ImageProps, "src"> & { src: string }) {
-  return <Image {...props} alt={props.alt} unoptimized={!canOptimize(props.src)} />;
+  const [failed, setFailed] = useState("");
+  if (!props.src || failed === props.src) {
+    return <span className="d-flex w-100 h-100 align-items-center justify-content-center text-secondary"
+      role="img" aria-label={props.alt ? "Image indisponible · " + props.alt : "Image indisponible"}>
+      <i className="bi bi-image" aria-hidden="true" />
+    </span>;
+  }
+  return <Image {...props} alt={props.alt} unoptimized={!props.src.startsWith("/images/")}
+    onError={() => setFailed(props.src)} />;
 }

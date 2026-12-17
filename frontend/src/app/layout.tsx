@@ -14,6 +14,9 @@ import { getUnreadNotificationCount } from "@/lib/notifications";
 import { getSellerNavigationState } from "@/lib/sellerNavigation";
 
 const inter = Inter({ subsets: ["latin"], display: "swap" });
+const mediaOrigin = process.env.NEXT_PUBLIC_API_URL
+  ? new URL(process.env.NEXT_PUBLIC_API_URL).origin
+  : null;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
@@ -44,6 +47,9 @@ export default async function RootLayout({
 
   return (
     <html lang="fr" className={inter.className}>
+      <head>
+        {mediaOrigin && <link rel="preconnect" href={mediaOrigin} />}
+      </head>
       <body>
         <a className="mf-skip-link" href="#main-content">Aller au contenu principal</a>
         {/* CartProvider : Context panier disponible partout (Header, pages,

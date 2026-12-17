@@ -29,6 +29,7 @@ export default function ProductGallery({
           <ProductImage
             key={activeImage.url}
             src={activeImage.url}
+            mobileSrc={activeImage.thumbUrl}
             alt={activeImage.altText || productName}
             className={styles.mainProductImage}
             loading="eager"

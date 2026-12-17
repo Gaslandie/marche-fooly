@@ -46,6 +46,14 @@ Pour la recette transactionnelle, lancer `npm --prefix backend run test:checkout
 - [Vercel](https://vercel.com/docs/errors/OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED) décrit le refus des nouvelles transformations à quota épuisé. [Next.js](https://nextjs.org/docs/app/api-reference/components/image) peut servir directement les WebP déjà générés. Le volume transféré et les performances doivent être suivis après mise en ligne.
 - [npm](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#overrides) permet de limiter un remplacement à un seul outil. La mise à niveau de minimatch est restreinte à nodemon en développement. La réévaluer lors de la prochaine version de nodemon.
 
+## Mesure d’audience facultative
+
+La variable `NEXT_PUBLIC_GA_MEASUREMENT_ID` du frontend reste vide tant que le flux Web de **www.marchefooly.com** n'est pas confirmé. Utiliser la propriété dédiée à Marché Fooly. Avant activation, désactiver les mesures améliorées automatiques du flux, notamment les changements d’historique et les interactions avec les formulaires. Google indique que [les changements d’historique peuvent doubler les vues](https://developers.google.com/analytics/devguides/collection/ga4/views) malgré `send_page_view: false`. Ces réglages sont à vérifier dans la propriété.
+
+Renseigner l’[ID de mesure public](https://support.google.com/analytics/answer/12270356?hl=fr) pour la production, puis reconstruire le site. Une valeur vide et une nouvelle compilation désactivent le suivi. Le navigateur ne charge la balise qu’après accord sur le domaine public. Le choix reste modifiable dans le pied de page. Vérifier le refus puis l’acceptation et le retrait depuis un navigateur de test.
+
+Contrôler les vues et les événements `view_item`, `add_to_cart`, `view_cart` et `begin_checkout` dans Temps réel. L’événement `order_placed` correspond à une création reçue par le navigateur (HTTP 201). Une réponse perdue ou un refus des cookies peut faire manquer une commande. Les commandes enregistrées et les paiements font foi dans l’espace de gestion. Ne pas créer de vente réelle pour tester Analytics.
+
 ## Archive de la maquette
 
 La description ci-dessous concerne uniquement le dossier `maquette-html/`.

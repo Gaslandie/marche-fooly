@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { siteConfig } from "@/config/site";
+import { configured } from "@/lib/audience";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -51,6 +52,9 @@ export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
   const apiOrigin = new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000").origin;
+  const analytics = configured && request.headers.get("host") === new URL(siteConfig.url).host
+    ? " https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com"
+    : "";
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
@@ -60,7 +64,7 @@ export function proxy(request: NextRequest) {
     // Les anciennes photos externes et les aperçus locaux restent utilisables.
     `img-src 'self' https: data: blob:${isDev || apiOrigin.startsWith("http:") ? ` ${apiOrigin}` : ""}`,
     "font-src 'self'",
-    `connect-src 'self' ${apiOrigin}${isDev ? " ws:" : ""}`,
+    `connect-src 'self' ${apiOrigin}${analytics}${isDev ? " ws:" : ""}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

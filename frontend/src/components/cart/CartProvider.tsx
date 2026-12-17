@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useBasketQuote } from "./useBasketQuote";
+import { basketEvent } from "@/lib/audience";
 import type { AddCartInput, AddResult, CartLine, CartState } from "@/types/cart";
 import {
   CART_MAX_LINES,
@@ -80,6 +81,7 @@ function createCartStore(accountId: string | null) {
 
   function commit(next: CartState) {
     if (next === cartState) return;
+    const previous = cartState.lines;
     const same = next.lines.length === cartState.lines.length && next.lines.every((line, i) =>
       line.productId === cartState.lines[i].productId && line.quantity === cartState.lines[i].quantity);
     cartState = next.lines.length ? {
@@ -87,6 +89,7 @@ function createCartStore(accountId: string | null) {
     } : EMPTY_CART;
     persist();
     for (const listener of listeners) listener();
+    if (!same) basketEvent("add_to_cart", next.lines, previous);
   }
 
   function buildLine(input: AddCartInput, quantity: number): CartLine {

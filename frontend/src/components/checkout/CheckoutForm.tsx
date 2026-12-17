@@ -7,6 +7,7 @@ import OrderSummary from "./OrderSummary";
 import BasketStatus from "@/components/cart/BasketStatus";
 import { formatPrice } from "@/utils/formatPrice";
 import { useCart } from "@/components/cart/CartProvider";
+import { orderPlaced } from "@/lib/audience";
 import type { AuthUser } from "@/types/auth";
 import styles from "@/styles/checkout.module.css";
 
@@ -156,14 +157,14 @@ export default function CheckoutForm({ user }: Props) {
 
     setSubmitting(true);
     let body: { success?: boolean; message?: string; order?: { reference?: string } | null } | null = null;
-    let httpOk = false;
+    let status = 0;
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(buildPayload()),
       });
-      httpOk = res.ok;
+      status = res.status;
       body = await res.json();
     } catch {
       setSubmitting(false);
@@ -174,7 +175,7 @@ export default function CheckoutForm({ user }: Props) {
       return;
     }
 
-    if (!httpOk || !body?.success || !body.order?.reference) {
+    if (status < 200 || status >= 300 || !body?.success || !body.order?.reference) {
       setSubmitting(false);
       refresh();
       setErrorMessage(body?.message ?? "Impossible de créer la commande.");
@@ -182,6 +183,7 @@ export default function CheckoutForm({ user }: Props) {
     }
 
     const reference = body.order.reference;
+    orderPlaced(status);
     clearCart(attemptId);
     router.replace(`/commande/${reference}`);
   }

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
+import AudienceChoice from "@/components/common/AudienceChoice";
+import { configured } from "@/lib/audience";
 import { getSellerCta } from "@/lib/sellerCta";
 import type { SellerCtaStatus } from "@/lib/sellerCta";
 
@@ -73,6 +75,7 @@ export default function Footer({
                   <Link href={item.href}>{item.label}</Link>
                 </li>
               ))}
+              {configured && <li><AudienceChoice /></li>}
             </ul>
           </div>
         </div>

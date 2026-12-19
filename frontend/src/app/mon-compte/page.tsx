@@ -59,6 +59,24 @@ export default async function MonComptePage() {
     ]);
   }
 
+  if (!user) {
+    return (
+      <section className="container pt-4 pb-5">
+        <div className="row justify-content-center">
+          <div className="col-lg-7">
+            <h1 className="h3 fw-bold mb-3">Mon compte</h1>
+            <AuthTabs />
+            <CartNotEmpty>
+              <div className="text-center mt-3">
+                <Link href="/boutique" className="btn btn-outline-dark">Continuer mes achats</Link>
+              </div>
+            </CartNotEmpty>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <>
       {/* ── Hero ──────────────────────────────────────────────────── */}
@@ -87,12 +105,10 @@ export default async function MonComptePage() {
                 Espace personnel
               </span>
               <h1 className={`${styles.accountTitle} mb-3`}>
-                {user ? `Bonjour ${user.firstName}` : "Mon compte"}
+                Bonjour {user.firstName}
               </h1>
               <p className="fs-5 mb-0" style={{ color: "rgba(255,255,255,0.75)" }}>
-                {user
-                  ? "Gérez votre profil, suivez vos commandes et personnalisez votre expérience Marché Fooly."
-                  : "Connectez-vous ou créez un compte pour suivre vos commandes."}
+                Gérez votre profil, suivez vos commandes et personnalisez votre expérience Marché Fooly.
               </p>
             </div>
             <CartNotEmpty>
@@ -110,7 +126,6 @@ export default async function MonComptePage() {
       {/* ── Account content ───────────────────────────────────────── */}
       <section className={styles.accountPage}>
         <div className="container">
-          {user ? (
             <div className="row g-4 align-items-start">
               {/* Left column – sidebar */}
               <div className="col-lg-3">
@@ -237,18 +252,6 @@ export default async function MonComptePage() {
                 </div>
               </div>
             </div>
-          ) : (
-            /* Visiteur non connecté : formulaire connexion / inscription */
-            <div className="row justify-content-center">
-              <div className="col-lg-7">
-                <div className="text-center mb-4">
-                  <span className={catalogStyles.eyebrow}>Connexion / Inscription</span>
-                  <h2 className="h4 fw-bold mb-0">Accéder à votre compte</h2>
-                </div>
-                <AuthTabs />
-              </div>
-            </div>
-          )}
         </div>
       </section>
     </>

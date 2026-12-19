@@ -9,22 +9,19 @@ type Props = {
   images: ProductImageItem[];
   productName: string;
   fallbackIcon: string;
-  badge?: string;
 };
 
 export default function ProductGallery({
   images,
   productName,
   fallbackIcon,
-  badge,
 }: Props) {
   const [activeIndex, setActiveIndex] = useState(0);
   const activeImage = images[activeIndex] ?? images[0] ?? null;
 
   return (
     <div className={styles.galleryPanel}>
-      <div className={`${styles.mainImage} mb-3`}>
-        {badge && <span className={styles.galleryBadge}>{badge}</span>}
+      <div className={styles.mainImage}>
         {activeImage ? (
           <ProductImage
             key={activeImage.url}

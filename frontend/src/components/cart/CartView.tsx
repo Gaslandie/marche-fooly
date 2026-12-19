@@ -9,8 +9,7 @@
  *     - panier rempli -> liste d'articles + carte récapitulative.
  *
  * Où il est utilisé :
- *   - app/panier/page.tsx (le reste de la page — hero, services,
- *     newsletter — reste Server Component).
+ *   - app/panier/page.tsx (le titre et le fil d’Ariane restent côté serveur).
  *
  * Règles métier / sécurité :
  *   - Le sous-total affiché est PUREMENT INDICATIF. Le backend
@@ -76,18 +75,13 @@ export default function CartView() {
           {/* Colonne gauche : liste des articles */}
           <div className="col-lg-8">
             <div className={styles.cartCard}>
-              <div className="mf-heading-group mb-3">
-                <div>
-                  <span className="fw-bold mf-heading-label" style={{ color: "var(--mf-orange-text)" }}>
-                    Articles sélectionnés
-                  </span>
-                  <h2 className="h3 fw-bold mb-0">
-                    {lines.length} produit{lines.length > 1 ? "s" : ""} dans votre panier
-                  </h2>
-                </div>
+              <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <h2 className="h5 fw-bold mb-0">
+                  {lines.length} produit{lines.length > 1 ? "s" : ""}
+                </h2>
                 <button
                   type="button"
-                  className="btn btn-link p-0 text-decoration-none fw-bold align-self-md-end"
+                  className="btn btn-link px-0 text-decoration-none fw-semibold"
                   style={{ color: "var(--mf-orange-text)" }}
                   onClick={() => clearCart()}
                 >
@@ -100,50 +94,38 @@ export default function CartView() {
                 <CartItem key={line.productId} line={line} />
               ))}
             </div>
-
-            {/* Suggestion (upsell, non lié au panier) */}
-            <div className={`${styles.emptyCartBox} mt-4`}>
-              <div className={styles.emptyCartIcon}>
-                <i className="bi bi-bag-plus" aria-hidden="true"></i>
-              </div>
-              <h2 className="h4 fw-bold">Envie d&apos;ajouter d&apos;autres produits ?</h2>
-              <p className="text-secondary mb-3">
-                Explorez les catégories populaires et trouvez d&apos;autres
-                bonnes affaires locales.
-              </p>
-              <Link href="/categories" className="btn btn-outline-dark">
-                Explorer les catégories
-              </Link>
-            </div>
           </div>
 
           {/* Colonne droite : récapitulatif */}
           <div className="col-lg-4">
             <section className={styles.summaryCard} aria-label="Récapitulatif du panier">
-              <h2 className="h4 fw-bold mb-3">Résumé de commande</h2>
+              <h2 className="h4 fw-bold mb-3">Résumé de la commande</h2>
 
               <div className={styles.summaryLine}>
                 <span>Sous-total</span>
                 <strong>{quote ? formatPrice(subtotalDisplay, currency) : "—"}</strong>
               </div>
               <div className={styles.summaryLine}>
-                <span>Livraison à domicile</span>
+                <span>Frais de livraison</span>
                 <strong>{quote ? formatPrice(quote.deliveryFee, currency) : "—"}</strong>
               </div>
-              <div className={styles.summaryLine}>
-                <span>Total en retrait</span>
+              <div className={styles.summaryTotal}>
+                <span>Total au retrait</span>
                 <strong>{quote ? formatPrice(quote.subtotal, currency) : "—"}</strong>
               </div>
 
               <div className={styles.summaryTotal}>
-                <span className={styles.summaryTotalLabel}>Total livré</span>
-                <strong className={styles.summaryTotalValue}>
+                <span>Total livré</span>
+                <strong>
                   {quote ? formatPrice(quote.subtotal + quote.deliveryFee, currency) : "—"}
                 </strong>
               </div>
 
+              <p className="text-secondary small mt-2 mb-0">
+                Choisissez la livraison ou le retrait à la caisse. Paiement à la réception.
+              </p>
               <BasketStatus />
-              {quote && !problem && !reference && <Link href="/checkout" className="btn btn-warning fw-bold w-100 mt-4">
+              {quote && !problem && !reference && <Link href="/checkout" className="btn btn-warning fw-bold w-100 mt-3">
                 Passer à la caisse{" "}
                 <i className="bi bi-arrow-right ms-1" aria-hidden="true"></i>
               </Link>}
@@ -152,30 +134,9 @@ export default function CartView() {
                 Continuer mes achats
               </Link>
 
-              <div className="mt-4 pt-3 border-top">
-                <div className="d-flex gap-2 mb-2">
-                  <i className="bi bi-shield-check text-success" aria-hidden="true"></i>
-                  <span className="small text-secondary fw-semibold">
-                    Vendeurs locaux identifiés
-                  </span>
-                </div>
-                <div className="d-flex gap-2 mb-2">
-                  <i
-                    className="bi bi-truck"
-                    aria-hidden="true"
-                    style={{ color: "var(--mf-orange-text)" }}
-                  ></i>
-                  <span className="small text-secondary fw-semibold">
-                    Livraison locale selon disponibilité
-                  </span>
-                </div>
-                <div className="d-flex gap-2">
-                  <i className="bi bi-headset text-primary" aria-hidden="true"></i>
-                  <span className="small text-secondary fw-semibold">
-                    Support Marché Fooly
-                  </span>
-                </div>
-              </div>
+              <Link href="/categories" className={styles.categoriesLink}>
+                Explorer les catégories
+              </Link>
             </section>
           </div>
         </div>

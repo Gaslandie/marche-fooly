@@ -130,23 +130,19 @@ export default async function DevenirVendeurPage() {
 
           <div className="row align-items-center g-5">
             <div className="col-lg-6">
-              <span className={catalogStyles.heroBadge}>
-                <i className="bi bi-shop-window" aria-hidden="true"></i>
-                Espace vendeurs Marché Fooly
-              </span>
               <h1 className={`${styles.sellerTitle} mb-4`}>
                 {isBackOfficeUser
                   ? "Utilisez un compte vendeur séparé"
                   : hasSellerStatus
                   ? "Suivez votre activité vendeur avec FOOLY"
-                  : "Vendez en ligne facilement avec FOOLY"}
+                  : "Vendre sur Marché Fooly"}
               </h1>
               <p className="fs-5 text-secondary mb-4">
                 {isBackOfficeUser
                   ? "Les comptes owner, admin et staff sont réservés au back office. Pour vendre sur Marché Fooly, créez un compte vendeur séparé avec d'autres informations."
                   : hasSellerStatus
                   ? "Votre compte possède déjà une boutique ou une demande vendeur. Consultez votre espace pour suivre son statut."
-                  : "Créez votre boutique gratuitement et commencez à vendre partout à Sangarédi. Marché Fooly aide les commerçants locaux à gagner en visibilité et à recevoir plus de commandes."}
+                  : "Créez gratuitement votre boutique et recevez des commandes à Sangarédi."}
               </p>
               <div className="d-flex flex-wrap gap-3">
                 <Link
@@ -161,9 +157,15 @@ export default async function DevenirVendeurPage() {
                   <i className="bi bi-arrow-right ms-1" aria-hidden="true"></i>
                 </Link>
                 <Link href="/boutique" className="btn btn-outline-dark fw-bold">
-                  Voir la marketplace
+                  Voir la boutique
                 </Link>
               </div>
+              {!isBackOfficeUser && !hasSellerStatus && (
+                <p className="small text-secondary mt-3 mb-0">
+                  {!user && "Connexion requise. "}
+                  Notre équipe vérifie votre demande avant la publication de votre boutique.
+                </p>
+              )}
             </div>
 
             {/* Visual with image + dashboard overlay */}

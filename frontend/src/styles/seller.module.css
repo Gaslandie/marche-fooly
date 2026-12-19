@@ -1,18 +1,14 @@
 .sellerHero {
-  background:
-    radial-gradient(circle at 12% 18%, rgba(255, 122, 0, 0.18), transparent 30%),
-    radial-gradient(circle at 88% 16%, rgba(22, 163, 74, 0.15), transparent 28%),
-    linear-gradient(135deg, #fff8ef 0%, #ffffff 50%, #f3fff7 100%);
-  padding: 70px 0;
+  padding: 1rem 0 2rem;
   border-bottom: 1px solid var(--mf-border);
-  overflow: hidden;
 }
 
-.sellerTitle {
-  font-size: clamp(2.25rem, 5vw, 4.6rem);
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.04em;
+.sellerHero .sellerTitle {
+  text-align: left;
+  font-size: clamp(1.75rem, 3.5vw, 2.65rem);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
 }
 
 .breadcrumbLink {

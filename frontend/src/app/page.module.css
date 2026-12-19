@@ -1,583 +1,134 @@
 .page {
-  padding-bottom: 5rem;
-  text-align: center;
+  padding-block: 1rem 2rem;
 }
 
-/* Garder les descriptions sur le même axe que les titres de l'accueil,
-   malgré l'alignement à gauche des paragraphes sur les autres pages. */
-.page p {
-  text-align: center;
+.page h1, .page h2 {
+  text-align: left;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  margin: 0;
 }
 
-.heroSection {
+.page h1 {
+  font-size: clamp(1.43rem, 3.4vw, 3rem);
+}
+
+.page h2 {
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+}
+
+.intro {
+  display: grid;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.35rem;
+}
+
+.visual {
   position: relative;
   overflow: hidden;
-  padding: 4rem 0 3rem;
-  background:
-    radial-gradient(circle at top left, rgba(255, 122, 0, 0.16), transparent 32%),
-    linear-gradient(180deg, #fffaf3 0%, #ffffff 72%);
+  aspect-ratio: 3 / 1;
+  background: #f8f5f2;
+  border-radius: 14px;
 }
 
-.heroSection::after {
-  content: "";
-  position: absolute;
-  inset: auto -8rem -9rem auto;
-  width: 18rem;
-  height: 18rem;
-  border-radius: 50%;
-  background: rgba(37, 99, 235, 0.08);
-  filter: blur(6px);
+.visual img {
+  object-fit: cover;
+  object-position: 35% 43%;
 }
 
-.heroBadge,
-.eyebrow,
-.newsletterEyebrow {
+.page p {
+  margin: 0.4rem 0 0.95rem;
+  color: var(--mf-muted);
+  font-size: clamp(0.92rem, 1.3vw, 1.05rem);
+}
+
+.actions, .heading, .seller, .help {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.heading, .seller {
+  justify-content: space-between;
+}
+
+.heading {
+  margin-bottom: 0.65rem;
+}
+
+.page a:not(:global(.btn)) {
+  text-underline-offset: 0.22em;
+}
+
+.actions > a, .heading > a, .help > a, .seller > a {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--mf-orange-dark);
-  text-transform: uppercase;
-}
-
-.eyebrow {
-  display: flex;
   justify-content: center;
-  text-align: center;
+  min-height: 44px;
+  font-size: 0.92rem;
+  font-weight: 650;
 }
 
-.heroBadge {
-  display: flex;
-  width: fit-content;
-  margin-inline: auto;
-  text-align: center;
-  margin-bottom: 1.25rem;
-  padding: 0.65rem 1rem;
-  border: 1px solid rgba(255, 122, 0, 0.18);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(12px);
+.actions > a:first-child {
+  padding-inline: clamp(0.9rem, 4vw, 1.6rem);
+  border-radius: 10px;
 }
 
-.heroTitle {
-  max-width: 12ch;
-  margin-inline: auto;
-  margin-bottom: 1.25rem;
-  font-size: clamp(2.4rem, 5vw, 4.5rem);
-  font-weight: 800;
-  line-height: 0.98;
-  letter-spacing: -0.04em;
+.actions > a + a, .heading > a, .help > a {
+  color: var(--mf-orange-dark);
 }
 
-.heroText,
-.sectionSubtitle,
-.imageStoryContent p,
-.testimonialCard p,
-.newsletterBox p,
-.reasonCard p,
-.stepCard p,
-.sellerFeature p,
-.heroStat span,
-.reviewCount,
-.productBody h3,
-.productPrice {
+.heading > a {
+  gap: 0.25rem;
+  font-size: 0.855rem;
+}
+
+.heading > a:hover, .actions > a + a:hover, .help > a:hover {
+  text-decoration: underline;
+}
+
+.seller {
+  margin-top: 2.5rem;
+  background: #f8f9fb;
+  padding: clamp(1rem, 3vw, 2rem);
+  border-radius: 16px;
+}
+
+.seller > div {
+  flex: 1 1 24rem;
+  max-width: 42rem;
+}
+
+.help {
+  margin-top: 1.5rem;
+  font-size: 0.9rem;
   color: var(--mf-muted);
 }
 
-.heroText {
-  max-width: 34rem;
-  margin-inline: auto;
-  margin-bottom: 1.75rem;
-  font-size: 1.05rem;
-  line-height: 1.75;
-}
-
-.heroStat {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.heroStat strong {
-  font-size: 1.45rem;
-  font-weight: 800;
-  color: var(--mf-dark);
-}
-
-.heroStat span {
-  font-size: 0.92rem;
-}
-
-.heroCard,
-.sellerImageCard,
-.imageStoryCard,
-.trustCard {
-  position: relative;
-  overflow: hidden;
-  border-radius: 28px;
-  box-shadow: var(--mf-shadow);
-}
-
-.heroCard {
-  min-height: 30rem;
-}
-
-.heroImage {
-  object-fit: cover;
-  object-position: 30% center;
-}
-
-.coverImage {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.heroOverlay {
-  position: absolute;
-  right: 1.25rem;
-  bottom: 1.25rem;
-  left: 1.25rem;
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem 1.1rem;
-  border-radius: 22px;
-  background: rgba(21, 25, 34, 0.72);
-  backdrop-filter: blur(16px);
-  color: var(--mf-white);
-}
-
-.heroOverlay strong,
-.trustCardContent strong {
-  display: block;
-  margin-bottom: 0.2rem;
-}
-
-.heroOverlay span,
-.trustCardContent span,
-.testimonialCard span {
-  display: block;
-  font-size: 0.94rem;
-}
-
-.sectionBlock {
-  padding: 4.75rem 0 0;
-}
-
-.softSection {
-  padding-bottom: 4.75rem;
-  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
-}
-
-.sectionHeader {
-  text-align: center;
-  margin-bottom: 2rem;
-}
-
-.sectionHeaderSplit {
-  display: grid;
-  justify-items: center;
-  gap: 1rem;
-}
-
-.sectionHeaderSplit > div {
-  width: 100%;
-}
-
-.sectionHeaderCentered {
-  max-width: 44rem;
+.help > span {
   margin-right: auto;
-  margin-left: auto;
-  text-align: center;
 }
 
-.sectionTitle,
-.newsletterBox h2,
-.imageStoryContent h3,
-.trustCardContent strong {
-  color: var(--mf-dark);
-}
+@media (min-width: 768px) {
+  .page { padding-block: 1.5rem 2rem; }
 
-.sectionTitle {
-  margin: 0.55rem 0 0.8rem;
-  font-size: clamp(1.95rem, 3vw, 3rem);
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-}
-
-.sectionSubtitle {
-  max-width: 42rem;
-  margin: 0 auto;
-  font-size: 1rem;
-  line-height: 1.75;
-}
-
-.categoryCard,
-.productCard,
-.sellerFeature,
-.stepCard,
-.reasonCard,
-.testimonialCard {
-  display: block;
-  height: 100%;
-  border: 1px solid var(--mf-border);
-  border-radius: 24px;
-  background: var(--mf-white);
-  transition:
-    transform 0.25s ease,
-    box-shadow 0.25s ease,
-    border-color 0.25s ease;
-}
-
-.categoryCard:hover,
-.productCard:hover,
-.sellerFeature:hover,
-.stepCard:hover,
-.reasonCard:hover,
-.testimonialCard:hover {
-  transform: translateY(-4px);
-  border-color: rgba(255, 122, 0, 0.3);
-  box-shadow: 0 24px 44px rgba(21, 25, 34, 0.08);
-}
-
-.categoryCard {
-  padding: 1.4rem;
-}
-
-.categoryIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 3.3rem;
-  height: 3.3rem;
-  margin-bottom: 1rem;
-  border-radius: 18px;
-  background: rgba(255, 122, 0, 0.12);
-  color: var(--mf-orange-dark);
-  font-size: 1.4rem;
-}
-
-.categoryCard h3,
-.productBody h3,
-.stepCard h3,
-.reasonCard h3,
-.imageStoryContent h3,
-.newsletterBox h2 {
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-.categoryCard h3,
-.reasonCard h3 {
-  margin-bottom: 0.45rem;
-  font-size: 1.05rem;
-}
-
-.categoryCard p,
-.reasonCard p,
-.stepCard p,
-.sellerFeature p,
-.imageStoryContent p,
-.testimonialCard p,
-.newsletterBox p {
-  margin: 0;
-  line-height: 1.7;
-}
-
-.productCard {
-  overflow: hidden;
-}
-
-.productMedia {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 13rem;
-  position: relative;
-  background:
-    radial-gradient(circle at top left, rgba(255, 122, 0, 0.2), transparent 32%),
-    linear-gradient(135deg, #151922 0%, #2b3446 100%);
-  color: var(--mf-white);
-  font-size: 3rem;
-}
-
-.productBadge {
-  position: absolute;
-  top: 1rem;
-  left: 1rem;
-  padding: 0.45rem 0.7rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.productBody {
-  padding: 1.35rem;
-}
-
-.productBody h3 {
-  margin-bottom: 0.75rem;
-  font-size: 1.12rem;
-  color: var(--mf-dark);
-}
-
-.rating {
-  display: flex;
-  align-items: center;
-  gap: 0.2rem;
-  margin-bottom: 0.75rem;
-  color: #f59e0b;
-}
-
-.reviewCount {
-  margin-left: 0.35rem;
-  font-size: 0.92rem;
-}
-
-.productPrice {
-  margin-bottom: 1rem;
-  font-size: 1.1rem;
-  font-weight: 800;
-  color: var(--mf-dark);
-}
-
-.productActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.sellerPanel {
-  padding: 2rem;
-  border-radius: 32px;
-  background: linear-gradient(135deg, #fff7ed 0%, #ffffff 100%);
-  box-shadow: var(--mf-shadow);
-}
-
-.sellerImageCard {
-  min-height: 19rem;
-  margin-bottom: 1rem;
-}
-
-.sellerFeature {
-  display: flex;
-  gap: 0.85rem;
-  padding: 1rem;
-}
-
-.sellerFeature i,
-.reasonCard i,
-.trustCardContent i {
-  flex-shrink: 0;
-}
-
-.sellerFeature i {
-  font-size: 1.35rem;
-  color: var(--mf-orange-dark);
-}
-
-.sellerFeature strong {
-  display: block;
-  margin-bottom: 0.2rem;
-}
-
-.stepCard,
-.reasonCard,
-.testimonialCard {
-  padding: 1.6rem;
-}
-
-.stepNumber {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  margin-bottom: 1rem;
-  border-radius: 50%;
-  background: rgba(255, 122, 0, 0.12);
-  color: var(--mf-orange-dark);
-  font-weight: 800;
-  font-size: 1.1rem;
-}
-
-.stepCard h3,
-.reasonCard h3 {
-  margin-bottom: 0.6rem;
-  font-size: 1.15rem;
-}
-
-.imageStoryCard,
-.trustCard {
-  min-height: 100%;
-  background: var(--mf-white);
-}
-
-.imageStoryContent,
-.trustCardContent {
-  position: absolute;
-  right: 1.25rem;
-  bottom: 1.25rem;
-  left: 1.25rem;
-  padding: 1.2rem;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(12px);
-}
-
-.imageStoryContent h3 {
-  margin: 0.5rem 0 0.5rem;
-  font-size: 1.4rem;
-}
-
-.trustCardContent {
-  display: flex;
-  gap: 0.9rem;
-  align-items: start;
-  background: rgba(21, 25, 34, 0.78);
-  color: var(--mf-white);
-}
-
-.trustCardContent i {
-  font-size: 1.55rem;
-  color: #fbbf24;
-}
-
-.trustCardContent strong {
-  color: var(--mf-white);
-}
-
-.reasonCard i {
-  display: inline-flex;
-  margin-bottom: 1rem;
-  font-size: 2rem;
-}
-
-.orangeAccent {
-  color: var(--mf-orange-dark);
-}
-
-.greenAccent {
-  color: var(--mf-green);
-}
-
-.blueAccent {
-  color: var(--mf-blue);
-}
-
-.testimonialCard p {
-  margin: 1rem 0 1.2rem;
-}
-
-.testimonialCard strong {
-  display: block;
-  color: var(--mf-dark);
-}
-
-.newsletterSection {
-  padding: 4.75rem 0 0;
-}
-
-.newsletterBox {
-  padding: 2.1rem;
-  border-radius: 32px;
-  background: linear-gradient(135deg, #ff7a00 0%, #ff9c3f 100%);
-  color: var(--mf-white);
-  box-shadow: 0 26px 50px rgba(232, 104, 0, 0.28);
-}
-
-.newsletterEyebrow {
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.newsletterBox h2 {
-  margin: 0.55rem 0 0.75rem;
-  color: var(--mf-white);
-}
-
-.newsletterBox p {
-  color: rgba(255, 255, 255, 0.88);
-}
-
-.newsletterForm {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.85rem;
-}
-
-.newsletterForm input {
-  min-height: 3.5rem;
-  flex: 1 1 16rem;
-  border: 0;
-}
-
-.newsletterForm button {
-  white-space: nowrap;
-}
-
-@media (max-width: 991.98px) {
-  .heroTitle {
-    max-width: none;
+  .intro {
+    grid-template-columns: 1fr 1.15fr;
+    gap: 2rem;
+    margin-bottom: 1.75rem;
   }
 
-  .heroCard {
-    min-height: 24rem;
-  }
-
-  .sellerPanel,
-  .newsletterBox {
-    padding: 1.5rem;
+  .visual {
+    grid-column: 2;
+    grid-row: 1;
+    aspect-ratio: 2.75 / 1;
   }
 }
 
-@media (max-width: 767.98px) {
-  .page {
-    padding-bottom: 4rem;
-  }
-
-  .heroSection,
-  .sectionBlock,
-  .newsletterSection {
-    padding-top: 3.5rem;
-  }
-
-  .softSection {
-    padding-bottom: 3.5rem;
-  }
-
-  .heroOverlay,
-  .imageStoryContent,
-  .trustCardContent {
-    position: static;
-    margin: 1rem;
-  }
-
-  .heroOverlay {
-    position: absolute;
-    margin: 0;
-  }
-
-  .heroOverlay,
-  .trustCardContent {
-    flex-direction: column;
-    align-items: start;
-  }
-
-  .productActions,
-  .newsletterForm {
-    flex-direction: column;
-  }
-
-  .productActions :global(.btn),
-  .newsletterForm :global(.btn) {
-    width: 100%;
-  }
+@media (max-width: 359.98px) {
+  .actions { gap: 0.25rem 0.65rem; }
+  .actions > a { font-size: 0.85rem; }
+  .heading > a { font-size: 0.8rem; }
 }

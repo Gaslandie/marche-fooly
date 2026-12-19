@@ -17,13 +17,6 @@ export const metadata: Metadata = publicMetadata(
 
 export const revalidate = 0;
 
-const HERO_CARDS = [
-  { icon: "bi bi-clock", title: "À votre écoute", text: "Une assistance pour vos achats, vos ventes et vos commandes." },
-  { icon: "bi bi-geo-alt", title: "Basé localement", text: "Marketplace pensée pour Sangarédi et ses environs." },
-  { icon: "bi bi-shop", title: "Aide vendeurs", text: "Accompagnement pour rejoindre la marketplace." },
-  { icon: "bi bi-bag-check", title: "Aide achats", text: "Informations produits, panier et suivi de commandes." },
-];
-
 const SUPPORT_CARDS = [
   {
     icon: "bi bi-bag-check",
@@ -121,61 +114,35 @@ export default async function ContactPage() {
             </ol>
           </nav>
 
-          <div className="row align-items-center g-5">
-            <div className="col-lg-7">
-              <span className={catalogStyles.heroBadge}>
-                <i className="bi bi-headset" aria-hidden="true"></i>
-                Assistance Marché Fooly
-              </span>
-              <h1 className={`${styles.contactTitle} mb-4`}>Contactez l&apos;équipe FOOLY</h1>
-              <p className="fs-5 text-secondary mb-4">
-                Une question sur un produit, une commande, une boutique vendeur ou un partenariat ?
-                Marché Fooly vous accompagne pour acheter et vendre plus facilement à Sangarédi.
-              </p>
-              <div className="d-flex flex-wrap justify-content-center gap-3">
-                <a className="btn btn-warning fw-bold" href={siteConfig.phoneHref}>
-                  <i className="bi bi-telephone me-1" aria-hidden="true"></i>
-                  Appeler maintenant
-                </a>
-                <a className="btn btn-outline-dark fw-bold" href={siteConfig.whatsappHref}>
-                  <i className="bi bi-whatsapp me-1" aria-hidden="true"></i>
-                  WhatsApp
-                </a>
-              </div>
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+              <h1 className={styles.contactTitle}>Contacter Marché Fooly</h1>
+              <p className="mb-0 text-secondary">Une question sur une commande ou une boutique ?</p>
+              <strong>{siteConfig.supportHours}</strong>
             </div>
-
-            <div className="col-lg-5">
-              <div className="row g-3">
-                {HERO_CARDS.map(({ icon, title, text }) => (
-                  <div key={title} className="col-6">
-                    <div className={styles.contactCard}>
-                      <h2 className="h6 fw-bold mf-card-heading">
-                        <span className={styles.contactIcon} aria-hidden="true">
-                          <i className={icon} aria-hidden="true"></i>
-                        </span>
-                        <span>{title}</span>
-                      </h2>
-                      <p className="text-secondary small mb-0">{text}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+            <div className="d-flex flex-wrap gap-2">
+              <a className="btn btn-success fw-bold" href={siteConfig.whatsappHref}>
+                <i className="bi bi-whatsapp me-2" aria-hidden="true"></i>WhatsApp
+              </a>
+              <a className="btn btn-outline-dark fw-bold" href={siteConfig.phoneHref}>
+                <i className="bi bi-telephone me-2" aria-hidden="true"></i>Appeler
+              </a>
             </div>
           </div>
         </div>
       </section>
 
       {/* ── Form + Side panel ─────────────────────────────────────── */}
-      <section className="py-5" style={{ background: "#f8f9fa" }}>
+      <section className="py-4" style={{ background: "#f8f9fa" }}>
         <div className="container">
           <div className="row g-4 align-items-start">
             {/* Side panel */}
-            <div className="col-lg-4 order-lg-1">
+            <div className="col-lg-4 order-2 order-lg-1">
               <section className={styles.sidepanel} aria-label="Informations de contact">
                 <div className="position-relative">
                   <span className="badge bg-warning text-dark rounded-pill mb-3 mf-heading-label">Coordonnées</span>
                   <h2 className="h3 fw-bold mb-3 text-white">Marché Fooly</h2>
-                  <p style={{ color: "rgba(255,255,255,0.55)" }} className="mb-4">
+                  <p style={{ color: "rgba(255,255,255,0.85)" }} className="mb-4">
                     Marketplace locale basée à Sangarédi, Guinée.
                   </p>
 
@@ -212,49 +179,24 @@ export default async function ContactPage() {
                         {href ? (
                           <a href={href} className={styles.sideInfoLink}>{value}</a>
                         ) : (
-                          <span style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.875rem" }}>{value}</span>
+                          <span style={{ color: "rgba(255,255,255,0.85)", fontSize: "0.875rem" }}>{value}</span>
                         )}
                       </div>
                     </div>
                   ))}
 
-                  <div className="mt-4 d-flex flex-wrap gap-2">
-                    <a className="btn btn-light fw-bold" href={siteConfig.whatsappHref}>
-                      WhatsApp
-                    </a>
-                    {showSellerEntry && (
-                      <Link href={sellerCta.href} className="btn btn-outline-light fw-bold">
-                        {sellerCta.label}
-                      </Link>
-                    )}
-                  </div>
+                  {showSellerEntry && (
+                    <Link href={sellerCta.href} className="btn btn-outline-light fw-bold mt-3">
+                      {sellerCta.label}
+                    </Link>
+                  )}
                 </div>
               </section>
             </div>
 
             {/* Contact form */}
-            <div className="col-lg-8 order-lg-2">
+            <div className="col-lg-8 order-1 order-lg-2">
               <ContactForm hasSellerStatus={hasSellerStatus} />
-
-              {/* WhatsApp banner */}
-              <div className={`${styles.whatsappBanner} mt-4`}>
-                <div className="row align-items-center g-3">
-                  <div className="col-lg-8">
-                    <h3 className="h4 fw-bold mb-2">
-                      <i className="bi bi-whatsapp text-success me-2" aria-hidden="true"></i>
-                      Vous préférez WhatsApp ?
-                    </h3>
-                    <p className="text-secondary mb-0">
-                      Écrivez à l’équipe Marché Fooly sur WhatsApp pendant les horaires de l’assistance.
-                    </p>
-                  </div>
-                  <div className="col-lg-4 text-center">
-                    <a className="btn btn-success fw-bold" href={siteConfig.whatsappHref}>
-                      Écrire sur WhatsApp
-                    </a>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         </div>

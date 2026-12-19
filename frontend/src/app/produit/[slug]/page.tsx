@@ -131,24 +131,13 @@ export default async function ProduitPage({ params }: PageProps) {
       {similar.length > 0 && (
         <section className={styles.similarSection}>
           <div className="container">
-            <div className="mf-heading-group mb-4">
-              <div>
-                <span className={catalogStyles.eyebrow}>Produits similaires</span>
-                <h2 className={catalogStyles.sectionTitle}>Vous aimerez aussi</h2>
-                <p className={catalogStyles.sectionDescription}>
-                  Des produits proches pour prolonger la navigation et augmenter les ventes.
-                </p>
-              </div>
-              <Link href="/boutique" className="btn btn-outline-dark">
-                Retour boutique
-              </Link>
+            <div className={catalogStyles.shopHeading}>
+              <h2>Produits similaires</h2>
+              <Link href="/boutique">Voir la boutique</Link>
             </div>
-
-            <div className="row g-4">
+            <div className={catalogStyles.productGrid}>
               {similar.map((item) => (
-                <div key={item.productId} className="col-sm-6 col-lg-3">
-                  <ProductCard product={item} />
-                </div>
+                <ProductCard key={item.productId} product={item} />
               ))}
             </div>
           </div>

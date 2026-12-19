@@ -172,7 +172,7 @@ function DrawerContent({ onClose }: { onClose: () => void }) {
                   onClick={onClose}
                 >
                   <i className="bi bi-bag-check me-1" aria-hidden="true"></i>
-                  Passer commande
+                  Passer à la caisse
                 </Link>}
                 <Link
                   href="/panier"

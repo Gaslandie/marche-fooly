@@ -43,6 +43,10 @@ export default function ProductFilters({
   const sellerCta = getSellerCta(sellerStatus);
   const hasSellerStatus = hasSellerProfileStatus(sellerStatus);
 
+  const showCounts = !query && !stockOnly && maxPrice === maxPriceLimit;
+  const showCategory = (category: CategoryItem) => category.productCount > 0 || category.slug === selectedCategory;
+  const otherCategories = categories.filter((category) => !showCategory(category));
+
   const baseParams = useMemo(() => {
     const params = new URLSearchParams();
 
@@ -68,6 +72,18 @@ export default function ProductFilters({
     return queryString ? `/boutique?${queryString}` : "/boutique";
   };
 
+  const categoryLink = (item: CategoryItem) => (
+    <Link
+      key={item.slug}
+      href={buildCategoryHref(item.slug)}
+      className={styles.categoryFilterLink}
+      aria-current={selectedCategory === item.slug ? "page" : undefined}
+    >
+      <span>{item.name}</span>
+      {showCounts && <span className={styles.filterCount}>{item.productCount}</span>}
+    </Link>
+  );
+
   return (
     <>
       <button
@@ -78,10 +94,10 @@ export default function ProductFilters({
         aria-controls={filtersId}
       >
         <i className="bi bi-sliders me-1" aria-hidden="true"></i>
-        {isOpen ? "Masquer les filtres" : "Afficher les filtres"}
+        Filtres
       </button>
 
-      <div id={filtersId} className={isOpen ? "d-block" : "d-none d-lg-block"}>
+      <div id={filtersId} className={`${styles.filters} ${isOpen ? "d-block" : "d-none d-lg-block"}`}>
         <section className={styles.filterPanel} aria-label="Filtres des produits">
           <div className={styles.filterHeader}>
             <h2 className={styles.filterTitle}>Filtres</h2>
@@ -95,29 +111,19 @@ export default function ProductFilters({
             <div className={styles.categoryFilterList}>
               <Link
                 href={buildCategoryHref()}
-                className={[styles.categoryFilterLink, !selectedCategory ? styles.categoryFilterLinkActive : ""]
-                  .filter(Boolean)
-                  .join(" ")}
+                className={styles.categoryFilterLink}
+                aria-current={!selectedCategory ? "page" : undefined}
               >
-                <span>Tout voir</span>
-                <span className={styles.filterCount}>{totalProducts}</span>
+                <span>Tous les rayons</span>
+                {showCounts && <span className={styles.filterCount}>{totalProducts}</span>}
               </Link>
-
-              {categories.map((category) => (
-                <Link
-                  key={category.slug}
-                  href={buildCategoryHref(category.slug)}
-                  className={[
-                    styles.categoryFilterLink,
-                    selectedCategory === category.slug ? styles.categoryFilterLinkActive : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                >
-                  <span>{category.name}</span>
-                  <span className={styles.filterCount}>{category.productCount}</span>
-                </Link>
-              ))}
+              {categories.filter(showCategory).map(categoryLink)}
+              {otherCategories.length > 0 && (
+                <details>
+                  <summary>Rayons sans article ({otherCategories.length})</summary>
+                  {otherCategories.map(categoryLink)}
+                </details>
+              )}
             </div>
           </div>
 
@@ -179,7 +185,7 @@ export default function ProductFilters({
                   ? "Suivez votre boutique, votre demande ou vos commandes."
                   : "Créez votre boutique et touchez les clients de Sangarédi."}
               </p>
-              <Link href={sellerCta.href} className="btn btn-warning btn-sm w-100 fw-semibold">
+              <Link href={sellerCta.href} className="btn btn-outline-dark btn-sm w-100 fw-semibold">
                 {sellerCta.label}
               </Link>
             </div>

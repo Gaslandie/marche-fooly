@@ -7,7 +7,6 @@ import { getSession } from "@/lib/auth";
 import CartProvider from "@/components/cart/CartProvider";
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
-import TopBar from "@/components/layout/TopBar";
 import { siteConfig } from "@/config/site";
 import { getCategories } from "@/lib/api";
 import { getUnreadNotificationCount } from "@/lib/notifications";
@@ -63,7 +62,6 @@ export default async function RootLayout({
             <form method="get"><button type="submit" className="btn btn-warning">Réessayer</button></form>
           </main>
         ) : <CartProvider key={user?.id ?? "guest"} accountId={user?.id ?? null}>
-          <TopBar sellerStatus={sellerStatus} showSellerEntry={showSellerEntry} />
           <Header
             categories={categories}
             user={user}

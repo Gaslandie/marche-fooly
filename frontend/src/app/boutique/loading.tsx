@@ -19,6 +19,8 @@
  *   - Les classes `placeholder*` viennent de Bootstrap 5 (chargé globalement).
  */
 
+import styles from "@/styles/catalog.module.css";
+
 export default function BoutiqueLoading() {
   const skeletonCards = Array.from({ length: 9 });
 
@@ -29,8 +31,8 @@ export default function BoutiqueLoading() {
         Chargement des produits Marché Fooly…
       </p>
 
-      <div className="row g-4" aria-hidden="true">
-        <div className="col-lg-3">
+      <div className="row g-3" aria-hidden="true">
+        <div className="col-lg-3 d-none d-lg-block">
           <div className="border rounded-3 p-3 placeholder-glow">
             <span className="placeholder col-7 mb-3 d-block"></span>
             <span className="placeholder col-12 mb-2 d-block"></span>
@@ -40,9 +42,9 @@ export default function BoutiqueLoading() {
         </div>
 
         <div className="col-lg-9">
-          <div className="row g-4">
+          <div className={styles.productGrid}>
             {skeletonCards.map((_, index) => (
-              <div key={index} className="col-sm-6 col-xl-4">
+              <div key={index}>
                 <div className="border rounded-3 p-3 placeholder-glow">
                   <span
                     className="placeholder col-12 d-block mb-3"

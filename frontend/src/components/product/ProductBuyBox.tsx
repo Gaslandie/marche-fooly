@@ -68,9 +68,9 @@ export default function ProductBuyBox({ product }: Props) {
   return (
     <>
       {/* Quantité + Ajouter au panier */}
-      <div className="d-flex flex-wrap align-items-end gap-3 mb-3">
-        <div>
-          <label className="form-label fw-bold d-block">Quantité</label>
+      <div className="d-flex flex-column flex-sm-row align-items-sm-center gap-2 mb-2">
+        <div className="d-flex align-items-center justify-content-between gap-2">
+          <span className="fw-semibold">Quantité</span>
           <QuantitySelector value={quantity} onChange={setDraft} max={max} />
         </div>
         <div className="flex-grow-1">
@@ -92,7 +92,7 @@ export default function ProductBuyBox({ product }: Props) {
       )}
 
       {/* Acheter maintenant + Ajouter aux favoris */}
-      <div className="d-grid gap-2 d-sm-flex mb-4">
+      <div className="d-grid gap-2 d-sm-flex mb-2">
         <div className="flex-fill">
           <AddToCartButton
             product={product}

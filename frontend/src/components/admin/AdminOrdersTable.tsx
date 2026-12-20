@@ -48,7 +48,7 @@ export default function AdminOrdersTable({ orders }: { orders: AdminOrder[] }) {
                     <span
                       className={`badge rounded-pill bg-${orderStatusClass(o.status)}`}
                     >
-                      {orderStatusLabel(o.status)}
+                      {orderStatusLabel(o.status, o.fulfillmentMethod === "seller_pickup")}
                     </span>
                   </td>
                   <td>

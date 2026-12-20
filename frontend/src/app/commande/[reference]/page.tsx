@@ -28,6 +28,7 @@ import { notFound, redirect } from "next/navigation";
 import CancelOrderButton from "@/components/orders/CancelOrderButton";
 import { getCurrentUser } from "@/lib/auth";
 import { getOrderByReference } from "@/lib/orders";
+import { orderStatusClass, orderStatusLabel } from "@/lib/orderStatus";
 import { formatPrice } from "@/utils/formatPrice";
 
 export const dynamic = "force-dynamic";
@@ -37,17 +38,8 @@ type PageProps = {
 };
 
 export const metadata: Metadata = {
-  title: "Commande confirmée",
+  title: "Détail de ma commande",
   description: "Récapitulatif de votre commande passée sur Marché Fooly.",
-};
-
-const STATUS_LABEL: Record<string, string> = {
-  pending: "En attente de confirmation",
-  confirmed: "Confirmée par le vendeur",
-  preparing: "En préparation",
-  shipped: "Expédiée",
-  delivered: "Livrée",
-  cancelled: "Annulée",
 };
 
 const PAYMENT_LABEL: Record<string, string> = {
@@ -76,7 +68,7 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
   if (!order) notFound();
 
   const isPickup = order.fulfillmentMethod === "seller_pickup";
-  const statusLabel = STATUS_LABEL[order.status] ?? order.status;
+  const statusLabel = orderStatusLabel(order.status, isPickup);
   const paymentLabel = PAYMENT_LABEL[order.paymentMethod] ?? order.paymentMethod;
   const fulfillmentLabel =
     FULFILLMENT_LABEL[order.fulfillmentMethod] ?? order.fulfillmentMethod;
@@ -84,14 +76,14 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
 
   return (
     <>
-      <section className="container py-5">
+      <section className="container py-4">
         <nav aria-label="Fil d'Ariane" className="mb-4">
           <ol className="breadcrumb mb-0">
             <li className="breadcrumb-item">
               <Link href="/">Accueil</Link>
             </li>
             <li className="breadcrumb-item">
-              <Link href="/commandes">Mes commandes</Link>
+              <Link href="/commandes">Mes achats</Link>
             </li>
             <li className="breadcrumb-item active" aria-current="page">
               {order.reference}
@@ -99,56 +91,64 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
           </ol>
         </nav>
 
-        <div
-          className="text-center mb-5 mx-auto"
-          style={{ maxWidth: "640px" }}
-        >
-          <div
-            className="rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
-            style={{
-              width: 80,
-              height: 80,
-              background: "rgba(25, 135, 84, 0.12)",
-            }}
-          >
-            <i
-              className="bi bi-check-circle-fill text-success"
-              style={{ fontSize: "2.5rem" }}
-              aria-hidden="true"
-            ></i>
-          </div>
-          <h1 className="h2 fw-bold mb-2">Merci pour votre commande !</h1>
-          <p className="text-secondary mb-3">
-            Votre commande a bien été enregistrée. Le vendeur va la confirmer
-            sous peu et vous contacter au numéro indiqué.
-          </p>
-          <p className="mb-0">
-            Référence&nbsp;:{" "}
-            <strong className="text-uppercase">{order.reference}</strong>
-          </p>
+        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <h1 className="h3 fw-bold text-start text-break mb-0">Commande {order.reference}</h1>
+          <span className={`badge rounded-pill fs-6 bg-${orderStatusClass(order.status)}`}>
+            {statusLabel}
+          </span>
         </div>
+        {order.status === "pending" && (
+          <p className="text-secondary">Votre commande est enregistrée. Le vendeur doit encore la confirmer.</p>
+        )}
+
+        {isPickup && (order.status === "confirmed" || order.status === "preparing") && (
+          <p className="text-secondary">Attendez la mention « Prête à retirer » avant de vous déplacer.</p>
+        )}
+        {isPickup && order.status === "shipped" && (
+          <p>
+            Votre commande est disponible chez <strong>{sellerName}</strong>. Vous paierez sur place.
+            {" "}<Link className="text-decoration-underline" href="/contact">Demander le lieu exact du retrait</Link>
+          </p>
+        )}
+        {order.status === "cancelled" && (
+          <div className="alert alert-danger" role="status">
+            <h2 className="h6 fw-bold mb-2">
+              <i className="bi bi-x-circle me-2" aria-hidden="true"></i>
+              Annulation
+              {order.cancelledBy === "seller"
+                ? " par le vendeur"
+                : order.cancelledBy === "customer"
+                  ? " à votre demande"
+                  : ""}
+            </h2>
+            {order.cancellationReason ? (
+              <p className="mb-0">
+                <strong>Motif&nbsp;:</strong> {order.cancellationReason}
+              </p>
+            ) : (
+              <p className="mb-0">
+                Aucun motif n’a été précisé. <Link className="text-decoration-underline" href="/contact">Contacter Marché Fooly</Link>
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="row g-4">
           {/* Récap principal */}
           <div className="col-lg-8">
             <div className="bg-white rounded-3 shadow-sm p-4 mb-4">
-              <div className="mf-heading-group mb-3">
-                <h2 className="h5 fw-bold mb-0">Articles commandés</h2>
-                <span className="badge bg-warning text-dark align-self-start">
-                  {statusLabel}
-                </span>
-              </div>
+              <h2 className="h5 fw-bold mb-3">Articles commandés</h2>
 
               {order.items.map((item, index) => (
                 <div
                   key={`${item.productName}-${index}`}
-                  className="d-flex justify-content-between gap-3 py-3 border-bottom"
+                  className="d-flex flex-wrap justify-content-between gap-2 py-3 border-bottom text-break"
                 >
                   <div>
                     <div className="fw-semibold">{item.productName}</div>
                     <div className="text-secondary small">
                       Quantité&nbsp;: {item.quantity}
-                      {item.sku ? ` · SKU ${item.sku}` : ""}
+                      {item.sku ? ` · Code produit ${item.sku}` : ""}
                     </div>
                   </div>
                   <div className="text-end">
@@ -167,7 +167,7 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
                 <span>{formatPrice(order.subtotalAmount, order.currency)}</span>
               </div>
               <div className="d-flex justify-content-between">
-                <span>Livraison</span>
+                <span>{isPickup ? "Retrait en boutique" : "Frais de livraison"}</span>
                 <span>
                   {order.deliveryFee > 0
                     ? formatPrice(order.deliveryFee, order.currency)
@@ -175,38 +175,12 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
                 </span>
               </div>
               <div className="d-flex justify-content-between border-top pt-3 mt-3">
-                <strong>Total</strong>
+                <strong>{order.status === "cancelled" ? "Total annulé" : "Total"}</strong>
                 <strong style={{ color: "var(--mf-orange-text)", fontSize: "1.25rem" }}>
                   {formatPrice(order.totalAmount, order.currency)}
                 </strong>
               </div>
             </div>
-
-            {/* Commande annulée : on affiche qui a annulé et pourquoi, pour
-                que le client ne reste pas sans explication. */}
-            {order.status === "cancelled" && (
-              <div className="alert alert-danger" role="status">
-                <h2 className="h6 fw-bold mb-2">
-                  <i className="bi bi-x-circle me-2" aria-hidden="true"></i>
-                  Commande annulée
-                  {order.cancelledBy === "seller"
-                    ? " par le vendeur"
-                    : order.cancelledBy === "customer"
-                      ? " à votre demande"
-                      : ""}
-                </h2>
-                {order.cancellationReason ? (
-                  <p className="mb-0">
-                    <strong>Motif&nbsp;:</strong> {order.cancellationReason}
-                  </p>
-                ) : (
-                  <p className="mb-0">
-                    Aucun motif n&apos;a été précisé. Contactez le vendeur pour
-                    en savoir plus.
-                  </p>
-                )}
-              </div>
-            )}
 
             {order.notes && (
               <div className="bg-white rounded-3 shadow-sm p-4 mb-4">
@@ -228,8 +202,8 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
 
             <div className="bg-white rounded-3 shadow-sm p-4 mb-4">
               <h2 className="h6 fw-bold mb-3">
-                <i className="bi bi-truck me-2" aria-hidden="true"></i>
-                {isPickup ? "Retrait en boutique" : "Livraison"}
+                <i className={isPickup ? "bi bi-shop me-2" : "bi bi-truck me-2"} aria-hidden="true"></i>
+                Mode de réception
               </h2>
               <p className="mb-2">
                 <strong>{fulfillmentLabel}</strong>
@@ -254,7 +228,7 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
             <div className="bg-white rounded-3 shadow-sm p-4 mb-4">
               <h2 className="h6 fw-bold mb-3">
                 <i className="bi bi-credit-card me-2" aria-hidden="true"></i>
-                Paiement
+                Mode de paiement
               </h2>
               <p className="mb-0">{paymentLabel}</p>
             </div>
@@ -262,14 +236,14 @@ export default async function OrderConfirmationPage({ params }: PageProps) {
             <div className="bg-white rounded-3 shadow-sm p-4 mb-4">
               <h2 className="h6 fw-bold mb-3">
                 <i className="bi bi-telephone me-2" aria-hidden="true"></i>
-                Contact
+                Votre téléphone de contact
               </h2>
               <p className="mb-0">{order.customerPhone}</p>
             </div>
 
             <div className="d-grid gap-2">
               <Link href="/commandes" className="btn btn-warning fw-bold">
-                Voir mes commandes
+                Voir mes achats
               </Link>
               <Link href="/boutique" className="btn btn-outline-dark">
                 Retour à la boutique

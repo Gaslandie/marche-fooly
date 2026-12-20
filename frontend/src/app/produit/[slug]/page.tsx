@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { productPath } from "@/lib/productPath";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -46,14 +47,6 @@ export default async function ProduitPage({ params }: PageProps) {
     ...(product.categorySlug ? [{ name: categoryLabel, item: `${siteConfig.url}/boutique?category=${encodeURIComponent(product.categorySlug)}` }] : []),
     { name: product.name, item: productUrl },
   ];
-
-  // Produits similaires : même catégorie via l'API, produit courant exclu.
-  const similarPool = product.categorySlug
-    ? await getProducts({ category: product.categorySlug, limit: 8 })
-    : [];
-  const similar = similarPool
-    .filter((item) => item.productId !== product.productId)
-    .slice(0, 4);
 
   return (
     <>
@@ -127,34 +120,35 @@ export default async function ProduitPage({ params }: PageProps) {
         </div>
       </section>
 
-      {/* ── Similar products ──────────────────────────────────────── */}
-      {similar.length > 0 && (
-        <section className={styles.similarSection}>
-          <div className="container">
-            <div className="mf-heading-group mb-4">
-              <div>
-                <span className={catalogStyles.eyebrow}>Produits similaires</span>
-                <h2 className={catalogStyles.sectionTitle}>Vous aimerez aussi</h2>
-                <p className={catalogStyles.sectionDescription}>
-                  Des produits proches pour prolonger la navigation et augmenter les ventes.
-                </p>
-              </div>
-              <Link href="/boutique" className="btn btn-outline-dark">
-                Retour boutique
-              </Link>
-            </div>
-
-            <div className="row g-4">
-              {similar.map((item) => (
-                <div key={item.productId} className="col-sm-6 col-lg-3">
-                  <ProductCard product={item} />
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+      {product.categorySlug && (
+        <Suspense fallback={null}>
+          <SimilarProducts category={product.categorySlug} currentId={product.productId} />
+        </Suspense>
       )}
-
     </>
+  );
+}
+
+// Une panne du catalogue secondaire ne doit pas cacher le prix ni l’achat.
+async function SimilarProducts({ category, currentId }: { category: string; currentId: string }) {
+  const products = await getProducts({ category, limit: 8 }, AbortSignal.timeout(3500))
+    .catch(() => []);
+  const similar = products.filter((item) => item.productId !== currentId).slice(0, 4);
+  if (!similar.length) return null;
+
+  return (
+    <section className={styles.similarSection}>
+      <div className="container">
+        <div className={catalogStyles.shopHeading}>
+          <h2>Produits similaires</h2>
+          <Link href="/boutique">Voir la boutique</Link>
+        </div>
+        <div className={catalogStyles.productGrid}>
+          {similar.map((item) => (
+            <ProductCard key={item.productId} product={item} />
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }

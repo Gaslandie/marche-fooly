@@ -77,8 +77,7 @@ export default function ForgotPasswordForm() {
       <div className={styles.tabPanel}>
         <h1 className="h5 fw-bold mb-1">Mot de passe oublié</h1>
         <p className="text-secondary mb-4" style={{ fontSize: "0.875rem" }}>
-          Indiquez l&apos;email de votre compte : nous vous enverrons un lien
-          pour choisir un nouveau mot de passe.
+          Saisissez l’adresse e-mail de votre compte pour demander un lien de réinitialisation.
         </p>
 
         {status === "success" ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AuthUser } from "@/types/auth";
@@ -19,7 +20,7 @@ const CATEGORIES = [
 const PRODUCT_COUNTS = [
   "Moins de 10 produits",
   "10 à 50 produits",
-  "50 à 100 produits",
+  "51 à 100 produits",
   "Plus de 100 produits",
 ];
 
@@ -135,11 +136,9 @@ export default function SellerForm({ user }: SellerFormProps) {
         </div>
         <h2 className="h4 fw-bold mb-2">Demande reçue !</h2>
         <p className="text-secondary mb-4">
-          L&apos;équipe Marché Fooly vous contactera pour finaliser votre boutique.
+          L’équipe examine votre demande. Vous pourrez suivre son état dans votre espace vendeur.
         </p>
-        <button type="button" className="btn btn-outline-dark" onClick={() => setSent(false)}>
-          Soumettre une autre demande
-        </button>
+        <Link href="/vendeur" className="btn btn-outline-dark">Suivre ma demande</Link>
       </div>
     );
   }
@@ -156,7 +155,7 @@ export default function SellerForm({ user }: SellerFormProps) {
 
         <div className="col-md-6">
           <label className={styles.inputLabel} htmlFor="sellerPhone">
-            Téléphone business / boutique
+            Téléphone de la boutique
           </label>
           <input
             id="sellerPhone"
@@ -212,7 +211,7 @@ export default function SellerForm({ user }: SellerFormProps) {
 
         <div className="col-md-6">
           <label className={styles.inputLabel} htmlFor="sellerLocation">
-            Localisation
+            Ville de la boutique (facultatif)
           </label>
           <input
             id="sellerLocation"
@@ -243,7 +242,7 @@ export default function SellerForm({ user }: SellerFormProps) {
 
         <div className="col-12">
           <label className={styles.inputLabel} htmlFor="sellerMessage">
-            Message
+            Message (facultatif)
           </label>
           <textarea
             id="sellerMessage"

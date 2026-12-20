@@ -49,7 +49,7 @@ export default function CartDrawer() {
 }
 
 function DrawerContent({ onClose }: { onClose: () => void }) {
-  const { lines, totalQuantity, subtotalDisplay, updateQuantity, removeItem, quote, problem } =
+  const { lines, totalQuantity, updateQuantity, removeItem, quote, reference, problem } =
     useCart();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -151,13 +151,13 @@ function DrawerContent({ onClose }: { onClose: () => void }) {
           {!isEmpty && (
             <>
               <div className={styles.subtotalRow}>
-                <span className="fw-semibold">Sous-total</span>
+                <span className="fw-semibold">Total au retrait</span>
                 <span className={styles.subtotalValue}>
-                  {formatPrice(subtotalDisplay, currency)}
+                  {quote ? formatPrice(quote.subtotal, currency) : "—"}
                 </span>
               </div>
               <p className="text-secondary small mb-3">
-                {quote ? "Avec livraison · " + formatPrice(quote.subtotal + quote.deliveryFee, currency) : null}
+                {quote ? "Total avec livraison · " + formatPrice(quote.subtotal + quote.deliveryFee, currency) : null}
               </p>
             </>
           )}
@@ -166,13 +166,13 @@ function DrawerContent({ onClose }: { onClose: () => void }) {
             {!isEmpty && (
               <>
                 <BasketStatus />
-                {quote && !problem && <Link
+                {quote && !problem && !reference && <Link
                   href="/checkout"
                   className="btn btn-warning fw-bold"
                   onClick={onClose}
                 >
                   <i className="bi bi-bag-check me-1" aria-hidden="true"></i>
-                  Passer commande
+                  Finaliser ma commande
                 </Link>}
                 <Link
                   href="/panier"

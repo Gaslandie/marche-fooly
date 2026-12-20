@@ -5,7 +5,6 @@ import ProductCard from "@/components/product/ProductCard";
 import ProductFilters from "@/components/product/ProductFilters";
 import ProductSort from "@/components/product/ProductSort";
 import { getCategories, getPublicProductsPage, toProductItem } from "@/lib/api";
-import { getSellerNavigationState } from "@/lib/sellerNavigation";
 import { publicMetadata } from "@/lib/seo";
 import styles from "@/styles/catalog.module.css";
 import type { ProductSortKey, ProductViewMode } from "@/types/catalog";
@@ -24,7 +23,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const metadata = publicMetadata(
     tail ? "/boutique?" + tail : "/boutique",
     "Boutique",
-    "Découvrez les produits disponibles sur Marché Fooly : téléphones, électroménager, mode, maison, accessoires et bonnes affaires à Sangarédi.",
+    "Parcourez les produits des vendeurs de Sangarédi. Filtrez par catégorie, prix et disponibilité.",
   );
   // Une recherche ou un filtre personnel ne crée pas une page Google supplémentaire.
   if (readParam(params.q)?.trim() || params.maxPrice || params.stock) {
@@ -60,7 +59,7 @@ function normalizeView(value?: string): ProductViewMode {
 export default async function BoutiquePage({ searchParams }: PageProps) {
   const params = (await searchParams) ?? {};
   const category = readParam(params.category);
-  const query = readParam(params.q)?.trim() ?? "";
+  const query = readParam(params.q)?.trim().slice(0, 100) ?? "";
   const stockOnly = readParam(params.stock) === "1";
   const sort = normalizeSort(readParam(params.sort));
   const view = normalizeView(readParam(params.view));
@@ -70,18 +69,16 @@ export default async function BoutiquePage({ searchParams }: PageProps) {
   const page = pageNumber(params.page);
   const requested = Number(readParam(params.maxPrice));
   const validMax = Number.isSafeInteger(requested) && requested >= 0 ? requested : undefined;
-  const [data, apiCategories, sellerNavigation] = await Promise.all([
+  const [data, apiCategories] = await Promise.all([
     getPublicProductsPage({
-      category, q: query.slice(0, 100), limit: 24, page, sort, bounds: 1,
+      category, q: query, limit: 24, page, sort, bounds: 1,
       maxPrice: validMax, stock: stockOnly ? 1 : undefined,
     }),
     getCategories(),
-    getSellerNavigationState(),
   ]);
   const priceLimits = data.priceLimits ?? { min: 0, max: 0 };
   const maxPrice = Math.min(validMax ?? priceLimits.max, priceLimits.max);
   const filteredProducts = data.items.map(toProductItem);
-  const filterCategories = apiCategories;
   const totalPublicProducts = apiCategories.reduce(
     (total, item) => total + item.productCount,
     0,
@@ -89,139 +86,68 @@ export default async function BoutiquePage({ searchParams }: PageProps) {
   const categoryLabel =
     apiCategories.find((item) => item.slug === category)?.name ??
     "";
-  const summary = categoryLabel
-    ? `Résultats pour ${categoryLabel}`
-    : query
-      ? `Résultats pour “${query}”`
-      : "Résultats pour la boutique Marché Fooly";
+  const count = data.pagination.total;
+  const matchingCategory = query && apiCategories.find(
+    (item) => item.productCount > 0 && item.name.localeCompare(query, "fr", { sensitivity: "base" }) === 0,
+  );
 
   return (
-    <>
-      <section className={styles.heroSection}>
-        <div className="container">
-          <nav aria-label="Fil d'Ariane" className={`mb-3 ${styles.breadcrumbNav}`}>
-            <ol className="breadcrumb mb-0">
-              <li className="breadcrumb-item">
-                <Link href="/" className={styles.breadcrumbLink}>
-                  Accueil
-                </Link>
-              </li>
-              <li className={`breadcrumb-item active ${styles.breadcrumbCurrent}`} aria-current="page">
-                Boutique
-              </li>
-            </ol>
-          </nav>
+    <section className={`container ${styles.shopLayout}`}>
+      <div className={styles.shopHeading}>
+        <h1>
+          {query ? (
+            <>{count} résultat{count > 1 ? "s" : ""} pour « {query} »{categoryLabel && ` · ${categoryLabel}`}</>
+          ) : (
+            <>{categoryLabel || "Boutique"} <span>{count} produit{count > 1 ? "s" : ""}</span></>
+          )}
+        </h1>
+        <Link href="/categories">Toutes les catégories</Link>
+      </div>
 
-          <div className="row align-items-end g-4">
-            <div className="col-lg-7">
-              <span className={styles.heroBadge}>
-                <i className="bi bi-bag-check-fill" aria-hidden="true"></i>
-                Produits disponibles à Sangarédi
-              </span>
-              <h1 className={`${styles.heroTitle} mb-3`}>Boutique Marché Fooly</h1>
-              <p className={styles.heroText}>
-                Explorez les meilleures offres locales : téléphones, électroménager, mode,
-                maison, alimentation, accessoires et bonnes affaires près de chez vous.
-              </p>
-            </div>
+      <div className={styles.shopContent}>
+        <ProductFilters
+          key={[category, query, stockOnly, maxPrice].join(":")}
+          categories={apiCategories}
+          totalProducts={totalPublicProducts}
+          selectedCategory={category}
+          query={query}
+          maxPrice={maxPrice}
+          maxPriceLimit={priceLimits.max}
+          minPriceLimit={priceLimits.min}
+          stockOnly={stockOnly}
+          sort={sort}
+          view={view}
+        />
+        <ProductSort sort={sort} view={view} />
 
-            <div className="col-lg-5">
-              <div className="row g-3">
-                <div className="col-4">
-                  <div className={styles.shopStatCard}>
-                    <strong>{totalPublicProducts}</strong>
-                    <span className="text-secondary small">Produits</span>
-                  </div>
-                </div>
-                <div className="col-4">
-                  <div className={styles.shopStatCard}>
-                    <strong>{apiCategories.length}</strong>
-                    <span className="text-secondary small">Catégories</span>
-                  </div>
-                </div>
-                <div className="col-4">
-                  <div className={styles.shopStatCard}>
-                    <strong>Local</strong>
-                    <span className="text-secondary small">Sangarédi</span>
-                  </div>
-                </div>
-              </div>
+        <div className={styles.results}>
+          {filteredProducts.length > 0 ? (
+            <div className={view === "list" ? styles.productList : styles.productGrid}>
+              {filteredProducts.map((product) => (
+                <ProductCard key={product.productId} product={product} view={view} headingLevel="h2" />
+              ))}
             </div>
-          </div>
-
-          <div className={styles.dealStrip}>
-            <div className="row align-items-center g-3 position-relative">
-              <div className="col-lg-8 text-center">
-                <span className="badge rounded-pill bg-warning text-dark mb-2">Catalogue local</span>
-                <h2 className="h3 fw-bold mb-1">Découvrez les produits disponibles</h2>
-                <p className={styles.bannerText}>
-                  Parcourez les offres publiées par les vendeurs validés sur Marché Fooly.
-                </p>
-              </div>
-              <div className="col-lg-4 text-center text-lg-end">
-                <Link href="/categories" className="btn btn-light fw-bold">
-                  Explorer les catégories
-                </Link>
-              </div>
+          ) : (
+            <div className={styles.emptyState}>
+              <h2>Aucun produit trouvé</h2>
+              {matchingCategory ? (
+                <>
+                  <p>Vous avez saisi le nom d’une catégorie.</p>
+                  <Link className="btn btn-warning" href={`/boutique?category=${encodeURIComponent(matchingCategory.slug)}`}>
+                    Voir la catégorie {matchingCategory.name}
+                  </Link>
+                </>
+              ) : (
+                <p>{categoryLabel && !query && !stockOnly && validMax === undefined
+                  ? "Cette catégorie ne contient aucun article pour le moment."
+                  : "Essayez un autre mot ou modifiez les filtres."}</p>
+              )}
+              <Link href="/boutique" className="btn btn-outline-dark">Voir toute la boutique</Link>
             </div>
-          </div>
+          )}
+          <Pagination pagination={data.pagination} path="/boutique" params={params} />
         </div>
-      </section>
-
-      <section className={styles.shopLayout}>
-        <div className="container">
-          <div className="row g-4">
-            <div className="col-lg-3">
-              <ProductFilters
-                key={[category, query, stockOnly, maxPrice].join(":")}
-                categories={filterCategories}
-                totalProducts={totalPublicProducts}
-                selectedCategory={category}
-                query={query}
-                maxPrice={maxPrice}
-                maxPriceLimit={priceLimits.max}
-                minPriceLimit={priceLimits.min}
-                stockOnly={stockOnly}
-                sort={sort}
-                view={view}
-                sellerStatus={sellerNavigation.sellerStatus}
-                showSellerEntry={sellerNavigation.showSellerEntry}
-              />
-            </div>
-
-            <div className="col-lg-9">
-              <ProductSort total={data.pagination.total} summary={summary} sort={sort} view={view} />
-
-              <div className="row g-4 mt-1">
-                {filteredProducts.length > 0 ? (
-                  filteredProducts.map((product) => (
-                    <div
-                      key={product.productId}
-                      className={view === "list" ? "col-12" : "col-sm-6 col-xl-4"}
-                    >
-                      <ProductCard product={product} view={view} />
-                    </div>
-                  ))
-                ) : (
-                  <div className="col-12">
-                    <div className={styles.emptyState}>
-                      <h2>Aucun produit trouvé</h2>
-                      <p>
-                        Ajustez les filtres ou revenez à la boutique complète pour voir toutes les offres.
-                      </p>
-                      <Link href="/boutique" className="btn btn-outline-dark mt-3">
-                        Réinitialiser la boutique
-                      </Link>
-                    </div>
-                  </div>
-                )}
-              </div>
-              <Pagination pagination={data.pagination} path="/boutique" params={params} />
-            </div>
-          </div>
-        </div>
-      </section>
-
-    </>
+      </div>
+    </section>
   );
 }

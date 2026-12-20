@@ -3,10 +3,8 @@
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import styles from "@/styles/catalog.module.css";
-import { getSellerCta, hasSellerProfileStatus } from "@/lib/sellerCta";
 import { formatPrice } from "@/utils/formatPrice";
 import type { CategoryItem } from "@/types/catalog";
-import type { SellerCtaStatus } from "@/lib/sellerCta";
 
 type ProductFiltersProps = {
   categories: CategoryItem[];
@@ -19,8 +17,6 @@ type ProductFiltersProps = {
   stockOnly: boolean;
   sort?: string;
   view?: string;
-  sellerStatus: SellerCtaStatus;
-  showSellerEntry: boolean;
 };
 
 export default function ProductFilters({
@@ -34,14 +30,14 @@ export default function ProductFilters({
   stockOnly,
   sort,
   view,
-  sellerStatus,
-  showSellerEntry,
 }: ProductFiltersProps) {
   const filtersId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const [rangeValue, setRangeValue] = useState(String(maxPrice));
-  const sellerCta = getSellerCta(sellerStatus);
-  const hasSellerStatus = hasSellerProfileStatus(sellerStatus);
+
+  const showCounts = !query && !stockOnly && maxPrice === maxPriceLimit;
+  const showCategory = (category: CategoryItem) => category.productCount > 0 || category.slug === selectedCategory;
+  const otherCategories = categories.filter((category) => !showCategory(category));
 
   const baseParams = useMemo(() => {
     const params = new URLSearchParams();
@@ -68,6 +64,18 @@ export default function ProductFilters({
     return queryString ? `/boutique?${queryString}` : "/boutique";
   };
 
+  const categoryLink = (item: CategoryItem) => (
+    <Link
+      key={item.slug}
+      href={buildCategoryHref(item.slug)}
+      className={styles.categoryFilterLink}
+      aria-current={selectedCategory === item.slug ? "page" : undefined}
+    >
+      <span>{item.name}</span>
+      {showCounts && <span className={styles.filterCount}>{item.productCount}</span>}
+    </Link>
+  );
+
   return (
     <>
       <button
@@ -78,10 +86,10 @@ export default function ProductFilters({
         aria-controls={filtersId}
       >
         <i className="bi bi-sliders me-1" aria-hidden="true"></i>
-        {isOpen ? "Masquer les filtres" : "Afficher les filtres"}
+        Filtres
       </button>
 
-      <div id={filtersId} className={isOpen ? "d-block" : "d-none d-lg-block"}>
+      <div id={filtersId} className={`${styles.filters} ${isOpen ? "d-block" : "d-none d-lg-block"}`}>
         <section className={styles.filterPanel} aria-label="Filtres des produits">
           <div className={styles.filterHeader}>
             <h2 className={styles.filterTitle}>Filtres</h2>
@@ -95,29 +103,19 @@ export default function ProductFilters({
             <div className={styles.categoryFilterList}>
               <Link
                 href={buildCategoryHref()}
-                className={[styles.categoryFilterLink, !selectedCategory ? styles.categoryFilterLinkActive : ""]
-                  .filter(Boolean)
-                  .join(" ")}
+                className={styles.categoryFilterLink}
+                aria-current={!selectedCategory ? "page" : undefined}
               >
-                <span>Tout voir</span>
-                <span className={styles.filterCount}>{totalProducts}</span>
+                <span>Toutes les catégories</span>
+                {showCounts && <span className={styles.filterCount}>{totalProducts}</span>}
               </Link>
-
-              {categories.map((category) => (
-                <Link
-                  key={category.slug}
-                  href={buildCategoryHref(category.slug)}
-                  className={[
-                    styles.categoryFilterLink,
-                    selectedCategory === category.slug ? styles.categoryFilterLinkActive : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                >
-                  <span>{category.name}</span>
-                  <span className={styles.filterCount}>{category.productCount}</span>
-                </Link>
-              ))}
+              {categories.filter(showCategory).map(categoryLink)}
+              {otherCategories.length > 0 && (
+                <details>
+                  <summary>Catégories sans article ({otherCategories.length})</summary>
+                  {otherCategories.map(categoryLink)}
+                </details>
+              )}
             </div>
           </div>
 
@@ -129,7 +127,7 @@ export default function ProductFilters({
 
             {maxPriceLimit > minPriceLimit && (
               <div className={styles.filterGroup}>
-                <h3>Budget</h3>
+                <h3>Prix maximum</h3>
                 <div className={styles.priceRangeBox}>
                   <div className={styles.rangeValues}>
                     <span>{formatPrice(minPriceLimit, "GNF")}</span>
@@ -144,7 +142,7 @@ export default function ProductFilters({
                     name="maxPrice"
                     value={rangeValue}
                     onChange={(event) => setRangeValue(event.target.value)}
-                    aria-label="Budget maximum"
+                    aria-label="Prix maximum"
                     aria-valuetext={formatPrice(Number(rangeValue), "GNF")}
                   />
                 </div>
@@ -167,23 +165,6 @@ export default function ProductFilters({
               </button>
             </div>
           </form>
-
-          {showSellerEntry && (
-            <div className={styles.sellerMiniCard}>
-              <h3 className="mf-card-heading">
-                <i className={sellerCta.icon} aria-hidden="true"></i>
-                <span>{hasSellerStatus ? "Votre espace vendeur" : "Vous vendez aussi ?"}</span>
-              </h3>
-              <p className={styles.filtersMeta}>
-                {hasSellerStatus
-                  ? "Suivez votre boutique, votre demande ou vos commandes."
-                  : "Créez votre boutique et touchez les clients de Sangarédi."}
-              </p>
-              <Link href={sellerCta.href} className="btn btn-warning btn-sm w-100 fw-semibold">
-                {sellerCta.label}
-              </Link>
-            </div>
-          )}
         </section>
       </div>
     </>

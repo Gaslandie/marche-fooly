@@ -1,38 +1,14 @@
-.checkoutHero {
-  background: linear-gradient(135deg, var(--mf-dark) 0%, #2c3e50 100%);
-  padding: 2.5rem 0;
-  color: var(--mf-white);
-}
-
-.checkoutTitle {
-  font-size: clamp(1.6rem, 4vw, 2.2rem);
-  font-weight: 900;
-  color: var(--mf-white);
-  margin: 0;
-}
-
-.breadcrumbLink {
-  color: rgba(255, 255, 255, 0.7);
-  text-decoration: none;
-}
-.breadcrumbLink:hover {
-  color: var(--mf-white);
-}
-.breadcrumbCurrent {
-  color: var(--mf-orange) !important;
-}
-
 .checkoutPage {
   background: var(--mf-light);
-  padding: 3rem 0;
+  padding: 1.5rem 0 3rem;
 }
 
 /* ── Steps ─────────────────────────────────────────────────── */
 .stepsBar {
   background: var(--mf-white);
-  border-radius: var(--mf-radius);
+  border-radius: 14px;
   padding: 1.25rem 1.75rem;
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
   box-shadow: var(--mf-shadow);
   display: flex;
   align-items: center;
@@ -99,7 +75,7 @@
 .formCard {
   overflow-wrap: anywhere;
   background: var(--mf-white);
-  border-radius: var(--mf-radius);
+  border-radius: 14px;
   padding: 2rem;
   box-shadow: var(--mf-shadow);
   margin-bottom: 1.5rem;
@@ -194,7 +170,7 @@
 /* ── Order summary sidebar ──────────────────────────────────── */
 .summaryCard {
   background: var(--mf-white);
-  border-radius: var(--mf-radius);
+  border-radius: 14px;
   padding: 1.75rem;
   box-shadow: var(--mf-shadow);
   position: sticky;
@@ -202,6 +178,8 @@
 }
 
 .summaryItem {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 0.875rem;
@@ -238,6 +216,11 @@
   color: var(--mf-dark);
 }
 
+.summaryTotal, .summaryLine {
+  flex-wrap: wrap;
+  column-gap: 0.6rem;
+}
+.summaryTotal + .summaryTotal { border: none; padding-top: 0; }
 .summaryLine {
   display: flex;
   justify-content: space-between;
@@ -276,6 +259,9 @@
 }
 
 @media (max-width: 575.98px) {
+  .paymentOption { padding: 0.85rem; gap: 0.55rem; }
+  .paymentIcon { display: none; }
+  .summaryCard { padding: 1.25rem; }
   .stepsBar {
     align-items: flex-start;
     gap: 0.5rem;

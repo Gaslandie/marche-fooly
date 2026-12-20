@@ -1,30 +1,6 @@
-.ordersHero {
-  background: linear-gradient(135deg, var(--mf-dark) 0%, #2c3e50 100%);
-  padding: 2.5rem 0;
-  color: var(--mf-white);
-}
-
-.ordersTitle {
-  font-size: clamp(1.6rem, 4vw, 2.2rem);
-  font-weight: 900;
-  color: var(--mf-white);
-  margin: 0;
-}
-
-.breadcrumbLink {
-  color: rgba(255, 255, 255, 0.7);
-  text-decoration: none;
-}
-.breadcrumbLink:hover {
-  color: var(--mf-white);
-}
-.breadcrumbCurrent {
-  color: var(--mf-orange) !important;
-}
-
 .ordersPage {
   background: var(--mf-light);
-  padding: 3rem 0;
+  padding: 1.5rem 0 3rem;
 }
 
 /* ── Toolbar ────────────────────────────────────────────────── */

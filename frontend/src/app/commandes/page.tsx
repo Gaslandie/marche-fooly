@@ -5,13 +5,12 @@ import { redirect } from "next/navigation";
 import OrdersHistory from "@/components/orders/OrdersHistory";
 import { getCurrentUser } from "@/lib/auth";
 import { getMyOrders, getMyOrderStats } from "@/lib/orders";
-import { ORDER_STATUS_CLASS, ORDER_STATUS_LABEL } from "@/lib/orderStatus";
+import { ORDER_STATUS_LABEL } from "@/lib/orderStatus";
 import { formatPrice } from "@/utils/formatPrice";
 import styles from "@/styles/orders.module.css";
-import catalogStyles from "@/styles/catalog.module.css";
 
 export const metadata: Metadata = {
-  title: "Mes commandes",
+  title: "Mes achats",
   description:
     "Suivez l'état de vos commandes sur Marché Fooly et retrouvez l'historique de vos achats locaux à Sangarédi.",
 };
@@ -29,7 +28,7 @@ export default async function CommandesPage({ searchParams }: ListProps) {
   // Protection serveur : les visiteurs non connectés sont redirigés.
   const user = await getCurrentUser();
   if (!user) {
-    redirect("/mon-compte");
+    redirect("/mon-compte?retour=/commandes");
   }
 
   const [result, stats] = await Promise.all([
@@ -43,54 +42,12 @@ export default async function CommandesPage({ searchParams }: ListProps) {
 
   return (
     <>
-      {/* ── Hero ──────────────────────────────────────────────────── */}
-      <section className={styles.ordersHero}>
-        <div className="container">
-          <nav aria-label="Fil d'Ariane" className="mb-4">
-            <ol className="breadcrumb mb-0">
-              <li className="breadcrumb-item">
-                <Link href="/" className={styles.breadcrumbLink}>
-                  Accueil
-                </Link>
-              </li>
-              <li className="breadcrumb-item">
-                <Link href="/mon-compte" className={styles.breadcrumbLink}>
-                  Mon compte
-                </Link>
-              </li>
-              <li
-                className={`breadcrumb-item active ${styles.breadcrumbCurrent}`}
-                aria-current="page"
-              >
-                Commandes
-              </li>
-            </ol>
-          </nav>
-
-          <div className="row align-items-center g-4 mf-page-heading">
-            <div className="col-lg-8">
-              <span className={catalogStyles.heroBadge}>
-                <i className="bi bi-bag" aria-hidden="true"></i>
-                Historique d&apos;achats
-              </span>
-              <h1 className={`${styles.ordersTitle} mb-3`}>Mes commandes</h1>
-              <p className="fs-5 mb-0" style={{ color: "rgba(255,255,255,0.75)" }}>
-                Suivez l&apos;état de vos commandes et retrouvez vos achats passés auprès des vendeurs locaux.
-              </p>
-            </div>
-            <div className="col-lg-4 text-center">
-              <Link href="/boutique" className="btn btn-outline-light">
-                <i className="bi bi-bag-plus me-1" aria-hidden="true"></i>
-                Nouvelle commande
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Orders content ────────────────────────────────────────── */}
       <section className={styles.ordersPage}>
         <div className="container">
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h1 className="h3 fw-bold mb-0">Mes achats</h1>
+            <Link href="/mon-compte" className="btn btn-outline-dark">Mon compte</Link>
+          </div>
           <div className="row g-4 align-items-start">
             {/* Left column – order list */}
             <div className="col-lg-9">
@@ -120,14 +77,15 @@ export default async function CommandesPage({ searchParams }: ListProps) {
 
             {/* Right column – stats */}
             <div className="col-lg-3">
+              <h2 className="h6 fw-bold">Tous mes achats</h2>
               <div className={styles.statCard}>
-                <span className={styles.statValue}>{result?.pagination.total ?? "—"}</span>
+                <span className={styles.statValue}>{stats?.totalOrders ?? "—"}</span>
                 <span className={styles.statLabel}>Commandes au total</span>
               </div>
 
               <div className={styles.statCard}>
                 <span className={styles.statValue}>{deliveredCount}</span>
-                <span className={styles.statLabel}>Livrées</span>
+                <span className={styles.statLabel}>Livrées ou retirées</span>
               </div>
 
               <div className={styles.statCard}>
@@ -139,29 +97,12 @@ export default async function CommandesPage({ searchParams }: ListProps) {
                 <span className={styles.statValue}>
                   {stats ? formatPrice(stats.totalSpent, "GNF") : "—"}
                 </span>
-                <span className={styles.statLabel}>Total livré</span>
-              </div>
-
-              {/* Légende des statuts */}
-              <div className="bg-white rounded-3 shadow-sm p-3 mt-2">
-                <p className="fw-bold mb-2" style={{ fontSize: "0.875rem" }}>
-                  Légende des statuts
-                </p>
-                {Object.entries(ORDER_STATUS_LABEL).map(([key, label]) => (
-                  <div key={key} className="d-flex align-items-center gap-2 mb-1">
-                    <span
-                      className={`badge bg-${ORDER_STATUS_CLASS[key]} rounded-pill`}
-                      style={{ fontSize: "0.7rem" }}
-                    >
-                      {label}
-                    </span>
-                  </div>
-                ))}
+                <span className={styles.statLabel}>Montant des achats terminés</span>
               </div>
 
               <Link href="/boutique" className="btn btn-warning fw-bold w-100 mt-3">
                 <i className="bi bi-bag me-1" aria-hidden="true"></i>
-                Acheter à nouveau
+                Voir la boutique
               </Link>
             </div>
           </div>

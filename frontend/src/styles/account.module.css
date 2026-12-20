@@ -291,6 +291,8 @@
 
 .infoRow {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
   justify-content: space-between;
   align-items: center;
   padding: 0.65rem 0;
@@ -308,67 +310,8 @@
 }
 
 .infoValue {
+  overflow-wrap: anywhere;
+  text-align: end;
   font-weight: 700;
   color: var(--mf-dark);
-}
-
-.notifRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--mf-border);
-}
-
-.notifRow:last-child {
-  border-bottom: none;
-}
-
-.notifLabel {
-  display: block;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--mf-dark);
-}
-
-.notifDesc {
-  font-size: 0.78rem;
-  color: var(--mf-muted);
-  margin: 0;
-}
-
-.securityCard {
-  background: linear-gradient(135deg, var(--mf-dark) 0%, #2c3e50 100%);
-  border-radius: var(--mf-radius);
-  padding: 1.75rem;
-  color: var(--mf-white);
-}
-
-.securityCardTitle {
-  font-size: 1.05rem;
-  font-weight: 700;
-  margin-bottom: 1rem;
-}
-
-.securityItem {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.65rem 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.securityItem:last-child {
-  border-bottom: none;
-}
-
-.securityItemLabel {
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.securityItemDesc {
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.6);
-  margin: 0;
 }

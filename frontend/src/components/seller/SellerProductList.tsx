@@ -32,7 +32,7 @@ type Props = {
 
 function statusBadge(status: string) {
   if (status === "out_of_stock") {
-    return { label: "Rupture", className: "bg-warning text-dark" };
+    return { label: "Rupture de stock", className: "bg-warning text-dark" };
   }
   if (status === "active") {
     return { label: "Actif", className: "bg-success" };
@@ -78,7 +78,7 @@ export default function SellerProductList({ products }: Props) {
           </thead>
           <tbody>
             {products.map((product) => {
-              const badge = statusBadge(product.status);
+              const badge = statusBadge(product.stockQuantity === 0 && product.status === "active" ? "out_of_stock" : product.status);
               return (
                 <tr key={product.id}>
                   <td>
@@ -100,7 +100,7 @@ export default function SellerProductList({ products }: Props) {
                         <div className="fw-semibold">{product.name}</div>
                         {product.sku && (
                           <div className="text-secondary small">
-                            SKU {product.sku}
+                            Code produit {product.sku}
                           </div>
                         )}
                       </div>

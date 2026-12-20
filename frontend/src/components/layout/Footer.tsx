@@ -12,7 +12,7 @@ const shopLinks = [
 
 const accountLinks = [
   { href: "/mon-compte", label: "Mon compte" },
-  { href: "/commandes", label: "Mes commandes" },
+  { href: "/commandes", label: "Mes achats" },
   { href: "/aide", label: "Centre d'aide" },
   { href: "/conditions", label: "Conditions et confidentialité" },
   { href: "/contact", label: "Contact" },
@@ -42,7 +42,7 @@ export default function Footer({
           </div>
 
           <div className="col-md-4">
-            <h2 className="h5 mb-3">Marketplace</h2>
+            <h2 className="h5 mb-3">Acheter et vendre</h2>
             <ul className="list-unstyled d-grid gap-2 mb-0">
               {shopLinks.map((item) => (
                 <li key={item.href}>

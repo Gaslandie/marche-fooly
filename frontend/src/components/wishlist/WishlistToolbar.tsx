@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import WishlistItem from "@/components/wishlist/WishlistItem";
 import type { ProductItem } from "@/types/catalog";
 import styles from "@/styles/wishlist.module.css";
 
 type Props = {
   products: ProductItem[];
+  paginated: boolean;
 };
 
-export default function WishlistToolbar({ products }: Props) {
+export default function WishlistToolbar({ products, paginated }: Props) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("recent");
   const [category, setCategory] = useState("");
@@ -30,7 +30,7 @@ export default function WishlistToolbar({ products }: Props) {
       <div className="row align-items-center g-3">
         <div className="col-md-4">
           <strong role="status">{visible.length} favori{visible.length > 1 ? "s" : ""} affiché{visible.length > 1 ? "s" : ""} sur {products.length}</strong>
-          <span className="d-block text-secondary small">Produits sauvegardés récemment</span>
+          {paginated && <span className="d-block text-secondary small">Recherche, tri et filtres sur cette page</span>}
         </div>
         <div className="col-md-4">
           <input
@@ -59,40 +59,35 @@ export default function WishlistToolbar({ products }: Props) {
         </div>
       </div>
     </div>
-    <div className="d-flex flex-wrap gap-2 mb-4" aria-label="Filtrer les favoris par catégorie">
-      {[["", "Tous"], ...categories].map(([slug, name]) => (
-        <button
-          key={slug}
-          type="button"
-          className={`${styles.collectionChip} ${category === slug ? styles.collectionChipActive : ""}`}
-          aria-pressed={category === slug}
-          onClick={() => setCategory(slug)}
-        >
-          {name}
-        </button>
-      ))}
-    </div>
+    {categories.length > 1 && (
+      <div className="d-flex flex-wrap gap-2 mb-4" aria-label="Filtrer les favoris par catégorie">
+        {[["", "Tous"], ...categories].map(([slug, name]) => (
+          <button
+            key={slug}
+            type="button"
+            className={`${styles.collectionChip} ${category === slug ? styles.collectionChipActive : ""}`}
+            aria-pressed={category === slug}
+            onClick={() => setCategory(slug)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+    )}
     {visible.length > 0 ? (
-      <div className="row g-4">
+      <div className="row g-2 g-sm-4">
         {visible.map((product) => (
-          <div key={product.productId} className="col-sm-6 col-xl-4">
+          <div key={product.productId} className="col-6 col-lg-4 col-xl-3">
             <WishlistItem product={product} />
           </div>
         ))}
       </div>
     ) : (
       <div className={`${styles.emptyWishlist} mt-4`}>
-        <h2 className="h4 fw-bold">{products.length ? "Aucun favori ne correspond" : "Aucun favori pour le moment"}</h2>
-        {products.length ? (
-          <button type="button" className="btn btn-outline-dark mt-2" onClick={() => { setQuery(""); setSort("recent"); setCategory(""); }}>
-            Effacer les filtres
-          </button>
-        ) : (
-          <>
-            <p className="text-secondary mb-3">Parcourez la boutique et sauvegardez les produits qui vous intéressent.</p>
-            <Link href="/boutique" className="btn btn-outline-dark">Explorer la boutique</Link>
-          </>
-        )}
+        <h2 className="h4 fw-bold">Aucun favori ne correspond{paginated && " sur cette page"}</h2>
+        <button type="button" className="btn btn-outline-dark mt-2" onClick={() => { setQuery(""); setSort("recent"); setCategory(""); }}>
+          Effacer les filtres
+        </button>
       </div>
     )}
     </>

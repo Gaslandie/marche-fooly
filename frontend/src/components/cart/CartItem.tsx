@@ -76,7 +76,7 @@ export default function CartItem({ line }: Props) {
       </div>
 
       <div className={styles.cartProductActions}>
-        <div className="mb-2">
+        <div className="d-flex">
           <QuantitySelector
             value={line.quantity}
             onChange={(qty) => updateQuantity(line.productId, qty)}

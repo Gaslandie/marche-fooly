@@ -2,152 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import ProductCard from "@/components/product/ProductCard";
 import { siteConfig } from "@/config/site";
-import { getSellerCta, hasSellerProfileStatus } from "@/lib/sellerCta";
+import { getSellerCta } from "@/lib/sellerCta";
 import type { SellerCtaStatus } from "@/lib/sellerCta";
 import type { CategoryItem, ProductItem } from "@/types/catalog";
 import styles from "@/app/page.module.css";
-
-type SectionHeadingProps = {
-  eyebrow: string;
-  title: string;
-  description: string;
-  centered?: boolean;
-  action?: {
-    href: string;
-    label: string;
-  };
-};
-
-type Feature = {
-  icon: string;
-  title: string;
-  description: string;
-};
-
-type Step = {
-  number: string;
-  title: string;
-  description: string;
-};
-
-type Reason = {
-  icon: string;
-  title: string;
-  description: string;
-  accentClass: string;
-};
-
-const sellerFeatures: Feature[] = [
-  {
-    icon: "bi bi-cash-coin",
-    title: "Paiement simple",
-    description: "Des ventes locales plus fluides avec un parcours clair.",
-  },
-  {
-    icon: "bi bi-people",
-    title: "Clients locaux",
-    description: "Touchez rapidement les acheteurs proches de vous.",
-  },
-  {
-    icon: "bi bi-phone",
-    title: "Sur téléphone",
-    description: "Une boutique facile à gérer depuis un téléphone.",
-  },
-  {
-    icon: "bi bi-graph-up-arrow",
-    title: "Développez vos ventes",
-    description: "Plus de visibilité pour générer plus de commandes.",
-  },
-];
-
-const steps: Step[] = [
-  {
-    number: "1",
-    title: "Créez un compte",
-    description: "Inscrivez-vous rapidement pour acheter, vendre et suivre vos produits préférés.",
-  },
-  {
-    number: "2",
-    title: "Ajoutez vos produits",
-    description: "Demandez votre boutique, puis ajoutez vos articles après son approbation par l’équipe FOOLY.",
-  },
-  {
-    number: "3",
-    title: "Recevez des commandes",
-    description: "Les acheteurs vous trouvent plus facilement et commandent depuis la marketplace.",
-  },
-];
-
-const reasons: Reason[] = [
-  {
-    icon: "bi bi-geo-alt",
-    title: "Marketplace locale",
-    description: "Pensée pour Sangarédi et les besoins du quotidien.",
-    accentClass: styles.orangeAccent,
-  },
-  {
-    icon: "bi bi-shield-check",
-    title: "Confiance",
-    description: "Des vendeurs identifiés et une navigation rassurante.",
-    accentClass: styles.greenAccent,
-  },
-  {
-    icon: "bi bi-credit-card",
-    title: "Paiement simple",
-    description: "Un parcours adapté aux achats locaux et aux échanges directs.",
-    accentClass: styles.blueAccent,
-  },
-  {
-    icon: "bi bi-truck",
-    title: "Livraison locale",
-    description: "Retrait vendeur ou livraison de proximité selon le besoin.",
-    accentClass: styles.orangeAccent,
-  },
-  {
-    icon: "bi bi-headset",
-    title: "Support vendeur",
-    description: "Une solution pensée pour accompagner les commerçants locaux.",
-    accentClass: styles.greenAccent,
-  },
-  {
-    icon: "bi bi-box2-heart",
-    title: "Produits proches",
-    description: "Achetez localement sans perdre du temps à chercher partout.",
-    accentClass: styles.blueAccent,
-  },
-];
-
-function SectionHeading({
-  eyebrow,
-  title,
-  description,
-  centered = false,
-  action,
-}: SectionHeadingProps) {
-  return (
-    <div
-      className={[
-        styles.sectionHeader,
-        centered ? styles.sectionHeaderCentered : "",
-        action ? styles.sectionHeaderSplit : "",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-    >
-      <div>
-        <span className={styles.eyebrow}>{eyebrow}</span>
-        <h2 className={styles.sectionTitle}>{title}</h2>
-        <p className={styles.sectionSubtitle}>{description}</p>
-      </div>
-
-      {action ? (
-        <Link href={action.href} className="btn btn-outline-dark">
-          {action.label}
-        </Link>
-      ) : null}
-    </div>
-  );
-}
+import catalog from "@/styles/catalog.module.css";
 
 type HomePageProps = {
   sellerStatus: SellerCtaStatus;
@@ -162,262 +21,60 @@ export default function HomePage({
   categories,
   products,
 }: HomePageProps) {
-  const heroSellerCta = getSellerCta(sellerStatus);
-  const panelSellerCta = getSellerCta(sellerStatus, {
-    defaultLabel: "Créer ma boutique",
-  });
-  const hasSellerStatus = hasSellerProfileStatus(sellerStatus);
-  const visibleProducts = products.slice(0, 6);
-  const totalProducts = categories.reduce(
-    (total, category) => total + category.productCount,
-    0,
-  );
+  const seller = getSellerCta(sellerStatus);
+  const count = categories.reduce((n, category) => n + category.productCount, 0);
 
   return (
-    <div className={styles.page}>
-      <section className={styles.heroSection}>
-        <div className="container">
-          <div className="row align-items-center g-5">
-            <div className="col-lg-6">
-              <div className={styles.heroBadge}>
-                <i className="bi bi-lightning-charge-fill" aria-hidden="true"></i>
-                Marketplace locale basée à {siteConfig.location}
-              </div>
-
-              <h1 className={styles.heroTitle}>Achetez et vendez facilement à Sangarédi</h1>
-              <p className={styles.heroText}>
-                La marketplace locale pour produits, services et bonnes affaires. Trouvez
-                rapidement ce qu&apos;il vous faut ou développez votre commerce avec FOOLY.
-              </p>
-
-              <div className="d-flex flex-wrap justify-content-center gap-3">
-                <Link href="/boutique" className="btn btn-warning btn-lg">
-                  Acheter maintenant <i className="bi bi-arrow-right ms-1" aria-hidden="true"></i>
-                </Link>
-                {showSellerEntry && (
-                  <Link href={heroSellerCta.href} className="btn btn-outline-dark btn-lg">
-                    {heroSellerCta.label}
-                  </Link>
-                )}
-              </div>
-
-              <div className="row g-3 mt-4">
-                <div className="col-4">
-                  <div className={styles.heroStat}>
-                    <strong>{categories.length}</strong>
-                    <span>Catégories</span>
-                  </div>
-                </div>
-                <div className="col-4">
-                  <div className={styles.heroStat}>
-                    <strong>Local</strong>
-                    <span>Sangarédi</span>
-                  </div>
-                </div>
-                <div className="col-4">
-                  <div className={styles.heroStat}>
-                    <strong>{totalProducts}</strong>
-                    <span>Produits</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="col-lg-6">
-              <div className={styles.heroCard}>
-                <Image
-                  src="/images/banners/home-hero-marketplace-complete.jpg"
-                  alt="Marché local avec vendeurs et produits disponibles sur Marché Fooly"
-                  fill
-                  className={styles.heroImage}
-                  loading="eager"
-                  fetchPriority="high"
-                  sizes="(max-width: 575px) calc(100vw - 24px), (max-width: 991px) 696px, (max-width: 1399px) 50vw, 636px"
-                />
-                <div className={styles.heroOverlay}>
-                  <div>
-                    <strong>Marché Fooly</strong>
-                    <span>Produits locaux, vendeurs proches et achats simples à Sangarédi.</span>
-                  </div>
-                  <Link href="/boutique" className="btn btn-light btn-sm fw-semibold">
-                    Explorer
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {visibleProducts.length > 0 && (
-        <section className={`${styles.sectionBlock} ${styles.softSection}`}>
-          <div className="container">
-            <SectionHeading
-              eyebrow="Produits disponibles"
-              title="À découvrir sur Marché Fooly"
-              description="Des produits publiés par les vendeurs validés de la marketplace."
-              action={{ href: "/boutique", label: "Explorer la boutique" }}
-            />
-
-            <div className="row g-4">
-              {visibleProducts.map((product) => (
-                <div key={product.productId} className="col-sm-6 col-xl-4">
-                  <ProductCard product={product} />
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      <section className={styles.sectionBlock}>
-        <div className="container">
-          <div className={styles.sellerPanel}>
-            <div className="row align-items-center g-5">
-              <div className="col-lg-6 text-center">
-                <span className={styles.eyebrow}>Vendeurs locaux</span>
-                <h2 className={styles.sectionTitle}>
-                  {hasSellerStatus
-                    ? "Suivez votre boutique FOOLY"
-                    : "Vendez en ligne facilement avec FOOLY"}
-                </h2>
-                <p className={styles.sectionSubtitle}>
-                  {hasSellerStatus
-                    ? "Retrouvez l'état de votre demande, vos produits et vos commandes dans votre espace vendeur."
-                    : "Créez votre boutique et commencez à vendre partout à Sangarédi avec une boutique en ligne simple à gérer."}
-                </p>
-                {showSellerEntry && (
-                  <Link href={panelSellerCta.href} className="btn btn-warning btn-lg mt-3">
-                    {panelSellerCta.label}
-                  </Link>
-                )}
-              </div>
-
-              <div className="col-lg-6">
-                <div className={styles.sellerImageCard}>
-                  <Image
-                    src="/images/vendors/local-seller.jpg"
-                    alt="Vendeur local préparant ses produits pour Marché Fooly"
-                    width={1200}
-                    height={900}
-                    className={styles.coverImage}
-                    sizes="(max-width: 991px) 100vw, 50vw"
-                  />
-                </div>
-
-                <div className="row g-3 mt-1">
-                  {sellerFeatures.map((feature) => (
-                    <div key={feature.title} className="col-sm-6">
-                      <div className={styles.sellerFeature}>
-                        <div className="w-100">
-                          <strong className="mf-card-heading">
-                            <i className={feature.icon} aria-hidden="true"></i>
-                            <span>{feature.title}</span>
-                          </strong>
-                          <p>{feature.description}</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className={styles.sectionBlock}>
-        <div className="container">
-          <SectionHeading
-            eyebrow="Comment ça marche"
-            title="Trois étapes simples"
-            description="Ouvrez votre boutique et proposez vos produits aux acheteurs locaux."
-            centered
+    <div className={`container ${styles.page}`}>
+      <section className={styles.intro}>
+        <div className={styles.visual}>
+          <Image
+            src="/images/banners/home-hero-marketplace-complete.jpg"
+            alt="Commerçante de Marché Fooly devant son étal"
+            fill
+            loading="eager"
+            fetchPriority="high"
+            sizes="(max-width: 575px) calc(100vw - 24px), (max-width: 767px) 516px, 50vw"
           />
+        </div>
+        <div>
+          <h1>Le marché de Sangarédi</h1>
+          <p>Livraison ou retrait chez le vendeur</p>
+          <div className={styles.actions}>
+            <Link href="/boutique" className="btn btn-warning">Voir la boutique</Link>
+            {showSellerEntry && <Link href={seller.href}>{seller.label}</Link>}
+          </div>
+        </div>
+      </section>
 
-          <div className="row g-4">
-            {steps.map((step) => (
-              <div key={step.number} className="col-md-4">
-                <article className={styles.stepCard}>
-                  <div className={styles.stepNumber}>{step.number}</div>
-                  <h3>{step.title}</h3>
-                  <p>{step.description}</p>
-                </article>
-              </div>
+      <section aria-labelledby="home-products">
+        <div className={styles.heading}>
+          <h2 id="home-products">Produits locaux</h2>
+          <Link href="/categories">Catégories <i className="bi bi-chevron-right" aria-hidden="true" /></Link>
+        </div>
+        {products.length > 0 ? (
+          <div className={catalog.productGrid}>
+            {products.map((product) => (
+              <ProductCard key={product.productId} product={product} />
             ))}
           </div>
-        </div>
+        ) : (
+          <p className="text-secondary">Aucun article disponible pour le moment.</p>
+        )}
+        {count > products.length && (
+          <div className="text-center mt-4">
+            <Link href="/boutique" className="btn btn-outline-dark">Voir les {count} produits</Link>
+          </div>
+        )}
       </section>
 
-      <section className={`${styles.sectionBlock} ${styles.softSection}`}>
-        <div className="container">
-          <SectionHeading
-            eyebrow="Pourquoi FOOLY ?"
-            title="Une marketplace pensée pour la confiance"
-            description="Découvrez les boutiques locales, consultez les produits et choisissez la livraison ou le retrait auprès du vendeur."
-            centered
-          />
-
-          <div className="row g-4 align-items-stretch mb-4">
-            <div className="col-lg-7">
-              <article className={styles.imageStoryCard}>
-                <Image
-                  src="/images/banners/local-marketplace.jpg"
-                  alt="Marketplace locale Marché Fooly pour acheter et vendre à Sangarédi"
-                  width={1400}
-                  height={900}
-                  className={styles.coverImage}
-                  sizes="(max-width: 991px) 100vw, 58vw"
-                />
-                <div className={styles.imageStoryContent}>
-                  <span className={styles.eyebrow}>Sangarédi au centre</span>
-                  <h3>Une vitrine locale pour les achats du quotidien</h3>
-                  <p>
-                    FOOLY met en avant les produits, les services et les commerçants proches des acheteurs.
-                  </p>
-                </div>
-              </article>
-            </div>
-
-            <div className="col-lg-5">
-              <article className={styles.trustCard}>
-                <Image
-                  src="/images/banners/trust-delivery.jpg"
-                  alt="Livraison locale et retrait vendeur pour les commandes Marché Fooly"
-                  width={1000}
-                  height={900}
-                  className={styles.coverImage}
-                  sizes="(max-width: 991px) 100vw, 42vw"
-                />
-                <div className={styles.trustCardContent}>
-                  <div className="w-100">
-                    <strong className="mf-card-heading">
-                      <i className="bi bi-shield-check" aria-hidden="true"></i>
-                      <span>Confiance et livraison locale</span>
-                    </strong>
-                    <span>Des commandes plus rassurantes avec des vendeurs identifiés.</span>
-                  </div>
-                </div>
-              </article>
-            </div>
-          </div>
-
-          <div className="row g-4">
-            {reasons.map((reason) => (
-              <div key={reason.title} className="col-md-6 col-xl-4">
-                <article className={styles.reasonCard}>
-                  <h3 className="mf-card-heading">
-                    <i className={`${reason.icon} ${reason.accentClass}`} aria-hidden="true"></i>
-                    <span>{reason.title}</span>
-                  </h3>
-                  <p>{reason.description}</p>
-                </article>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
+      <div className={styles.help}>
+        <span><i className="bi bi-bag-check me-2" aria-hidden="true" />Paiement à la livraison ou au retrait</span>
+        <Link href="/aide">Centre d’aide</Link>
+        <a href={siteConfig.whatsappHref} target="_blank" rel="noopener noreferrer">
+          <i className="bi bi-whatsapp me-2" aria-hidden="true" />WhatsApp
+        </a>
+      </div>
     </div>
   );
 }

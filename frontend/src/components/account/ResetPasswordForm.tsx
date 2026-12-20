@@ -107,7 +107,7 @@ export default function ResetPasswordForm() {
       <div className={styles.tabPanel}>
         <h1 className="h5 fw-bold mb-1">Nouveau mot de passe</h1>
         <p className="text-secondary mb-4" style={{ fontSize: "0.875rem" }}>
-          Choisissez un nouveau mot de passe pour votre compte Marché Fooly.
+          Choisissez au moins 8 caractères, puis saisissez le même mot de passe dans les deux champs.
         </p>
 
         {status === "success" ? (

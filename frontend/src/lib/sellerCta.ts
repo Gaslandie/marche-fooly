@@ -31,7 +31,7 @@ export function getSellerCta(
   if (status === "pending") {
     return {
       href: "/vendeur",
-      label: "Demande en attente",
+      label: "Suivre ma demande vendeur",
       icon: "bi bi-hourglass-split",
     };
   }

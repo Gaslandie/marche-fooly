@@ -13,7 +13,7 @@ export default function ConditionsPage() {
       <p>Chaque commande concerne une seule boutique. Vérifiez le vendeur, les articles, les quantités, votre téléphone et le total avant de confirmer. Les prix sont en francs guinéens.</p>
       <p>Vous payez au retrait ou à la livraison. Le retrait en boutique est gratuit. Pour une livraison, seul le tarif le plus élevé des articles du panier est ajouté au sous-total. Si tous les articles sont livrés gratuitement, aucun frais ne s’ajoute.</p>
       <h2 className="h4 mt-4">Suivre ou annuler un achat</h2>
-      <p>Retrouvez la référence et le statut dans <Link href="/commandes">Mes commandes</Link>. Tant que la commande n’est pas livrée, vous pouvez l’annuler. Le vendeur peut aussi annuler en indiquant le motif. En cas de problème, indiquez la référence au service client.</p>
+      <p>Retrouvez la référence et le statut dans <Link href="/commandes">Mes achats</Link>. Tant que la commande n’est pas livrée ou retirée, vous pouvez l’annuler. Le vendeur peut aussi annuler en indiquant le motif. En cas de problème, indiquez la référence au service client.</p>
       <h2 className="h4 mt-4" id="donnees">Les informations utilisées</h2>
       <p>Votre nom, votre e-mail et votre téléphone servent à gérer le compte. Le site utilise un cookie de connexion. Votre navigateur conserve le panier. Sur un téléphone partagé, déconnectez-vous après vos achats.</p>
       <p>Pour préparer et remettre une commande, la boutique concernée et l’équipe habilitée ont accès aux articles, au téléphone de contact, aux indications de livraison et aux notes que vous ajoutez. Ces informations et le statut de la commande figurent dans l’historique. Ne saisissez jamais de code secret dans une note.</p>

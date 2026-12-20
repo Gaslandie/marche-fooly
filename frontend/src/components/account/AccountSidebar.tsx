@@ -22,21 +22,26 @@
 import Link from "next/link";
 import LogoutButton from "@/components/account/LogoutButton";
 import { hasBackOfficeAccess } from "@/lib/admin";
+import { getSellerCta, type SellerCtaStatus } from "@/lib/sellerCta";
 import type { AuthUser } from "@/types/auth";
 import styles from "@/styles/account.module.css";
 
 const NAV_LINKS = [
   { icon: "bi bi-person", label: "Mon profil", href: "/mon-compte", active: true },
-  { icon: "bi bi-bag", label: "Mes commandes", href: "/commandes", active: false },
+  { icon: "bi bi-bag", label: "Mes achats", href: "/commandes", active: false },
   { icon: "bi bi-heart", label: "Mes favoris", href: "/favoris", active: false },
   { icon: "bi bi-bell", label: "Notifications", href: "/notifications", active: false },
 ];
 
 type AccountSidebarProps = {
   user: AuthUser;
+  sellerStatus: SellerCtaStatus;
 };
 
-export default function AccountSidebar({ user }: AccountSidebarProps) {
+export default function AccountSidebar({ user, sellerStatus }: AccountSidebarProps) {
+  const seller = sellerStatus
+    ? getSellerCta(sellerStatus)
+    : user.role === "seller" ? { href: "/vendeur", icon: "bi bi-shop", label: "Espace vendeur" } : null;
   const fullName = `${user.firstName} ${user.lastName}`.trim();
   const initial = (user.firstName || user.email).charAt(0).toUpperCase();
 
@@ -55,6 +60,7 @@ export default function AccountSidebar({ user }: AccountSidebarProps) {
           <Link
             key={label}
             href={href}
+            aria-current={active ? "page" : undefined}
             className={`${styles.sidebarLink} ${active ? styles.sidebarLinkActive : ""}`}
           >
             <i className={icon} aria-hidden="true"></i>
@@ -62,16 +68,10 @@ export default function AccountSidebar({ user }: AccountSidebarProps) {
           </Link>
         ))}
 
-        {/* Lien espace vendeur : visible seulement pour les comptes vendeur.
-            (L'accès réel est de toute façon revalidé côté serveur sur le
-            statut du profil vendeur dans /vendeur.) */}
-        {user.role === "seller" && (
-          <Link
-            href="/vendeur"
-            className={styles.sidebarLink}
-          >
-            <i className="bi bi-shop" aria-hidden="true"></i>
-            Espace vendeur
+        {seller && (
+          <Link href={seller.href} className={styles.sidebarLink}>
+            <i className={seller.icon} aria-hidden="true"></i>
+            {seller.label}
           </Link>
         )}
 
@@ -80,7 +80,7 @@ export default function AccountSidebar({ user }: AccountSidebarProps) {
         {hasBackOfficeAccess(user.role) && (
           <Link href="/admin" className={styles.sidebarLink}>
             <i className="bi bi-shield-lock" aria-hidden="true"></i>
-            Espace admin
+            Administration
           </Link>
         )}
 

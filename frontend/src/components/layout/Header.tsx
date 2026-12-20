@@ -1,7 +1,11 @@
+import { Suspense } from "react";
+import { getUnreadNotificationCount } from "@/lib/notifications";
+import mobileStyles from "@/styles/mobileNavigation.module.css";
 import Image from "next/image";
 import Link from "next/link";
 import CartIcon from "@/components/cart/CartIcon";
 import SearchBar from "@/components/common/SearchBar";
+import TopBar from "@/components/layout/TopBar";
 import MobileNavigation from "@/components/layout/MobileNavigation";
 import { siteConfig } from "@/config/site";
 import { hasBackOfficeAccess } from "@/lib/admin";
@@ -14,7 +18,6 @@ const navLinks = [
   { href: "/", label: "Accueil" },
   { href: "/boutique", label: "Boutique" },
   { href: "/categories", label: "Catégories" },
-  { href: "/contact", label: "Contact" },
 ] as const;
 
 type HeaderProps = {
@@ -22,22 +25,39 @@ type HeaderProps = {
   user: AuthUser | null;
   sellerStatus: SellerCtaStatus;
   showSellerEntry: boolean;
-  unreadNotifications: number;
 };
+
+async function NotificationBadge({ count, className }: {
+  count: Promise<number>;
+  className: string;
+}) {
+  const unread = await count;
+  if (!unread) return null;
+  return (
+    <>
+      <span aria-hidden="true" className={className}>{unread > 99 ? "99+" : unread}</span>
+      <span className="visually-hidden">
+        {unread === 1 ? "1 notification non lue" : `${unread} notifications non lues`}
+      </span>
+    </>
+  );
+}
 
 export default function Header({
   categories,
   user,
   sellerStatus,
   showSellerEntry,
-  unreadNotifications,
 }: HeaderProps) {
+  // Une seule lecture pour les deux menus, isolée du rendu du panier et des pages.
+  const unread = user ? getUnreadNotificationCount() : null;
   const hasAdminAccess = user ? hasBackOfficeAccess(user.role) : false;
-  const sellerCta = getSellerCta(sellerStatus);
+  const sellerCta = showSellerEntry ? getSellerCta(sellerStatus) : null;
+  const available = categories.filter((category) => category.productCount > 0);
 
   return (
     <header className="mf-header">
-      <div className="container py-3">
+      <div className="container">
         <div className="mf-header-row">
           <Link href="/" className="mf-header-brand d-inline-flex align-items-center gap-2">
             <span className="mf-logo-mark">
@@ -60,27 +80,18 @@ export default function Header({
             </div>
           </Link>
 
-          <div className="mf-header-search d-none d-lg-block">
+          <div className="mf-header-search">
             <SearchBar />
           </div>
 
-          <div className="d-none d-lg-flex align-items-center gap-3">
-            {user && (
-              <Link
-                href="/notifications"
-                className="mf-icon-link"
-                aria-label={
-                  unreadNotifications > 0
-                    ? `${unreadNotifications} notifications non lues`
-                    : "Notifications"
-                }
-              >
+          <div className="d-none d-lg-flex align-items-center gap-2">
+            {unread && (
+              <Link href="/notifications" className="mf-icon-link">
                 <i className="bi bi-bell" aria-hidden="true"></i>
-                {unreadNotifications > 0 && (
-                  <span className="mf-icon-badge">
-                    {unreadNotifications > 99 ? "99+" : unreadNotifications}
-                  </span>
-                )}
+                <span className="visually-hidden">Notifications</span>
+                <Suspense fallback={null}>
+                  <NotificationBadge count={unread} className="mf-icon-badge" />
+                </Suspense>
               </Link>
             )}
             <Link
@@ -96,55 +107,29 @@ export default function Header({
             </Link>
           </div>
           <MobileNavigation
-            categories={categories.map(({ slug, name, icon }) => ({ slug, name, icon }))}
+            categories={available.map(({ slug, name, icon }) => ({ slug, name, icon }))}
             isAuthenticated={Boolean(user)}
             hasAdminAccess={hasAdminAccess}
-            sellerCta={showSellerEntry ? sellerCta : null}
-            unreadNotifications={unreadNotifications}
+            sellerCta={sellerCta}
+            notificationBadge={unread && (
+              <Suspense fallback={null}>
+                <NotificationBadge count={unread} className={mobileStyles.count} />
+              </Suspense>
+            )}
           />
         </div>
 
-        <nav className="mf-nav d-none d-lg-block" aria-label="Navigation principale">
-          <ul className="d-flex flex-wrap list-unstyled mb-0" style={{ gap: "0.25rem" }}>
-            {navLinks.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href}>
-                  {item.label}
-                </Link>
-              </li>
+        <nav className="mf-nav d-none d-lg-flex" aria-label="Navigation principale">
+          <div className="mf-nav-links">
+            {navLinks.map(({ href, label }) => (
+              <Link key={href} href={href}>{label}</Link>
             ))}
-            {showSellerEntry && (
-              <li>
-                <Link href={sellerCta.href}>
-                  {sellerCta.label}
-                </Link>
-              </li>
-            )}
-            {hasAdminAccess && (
-              <li>
-                <Link href="/admin">
-                  Administration
-                </Link>
-              </li>
-            )}
-          </ul>
-        </nav>
-        <nav className="mf-category-nav d-none d-lg-block" aria-label="Rayons du catalogue">
-          <ul>
-            <li>
-              <Link href="/categories">
-                <i className="bi bi-grid me-2" aria-hidden="true" />
-                Toutes les catégories
-              </Link>
-            </li>
-            {categories.map((category) => (
-              <li key={category.slug}>
-                <Link href={`/boutique?category=${encodeURIComponent(category.slug)}`}>
-                  {category.name}
-                </Link>
-              </li>
+            {available.slice(0, 2).map(({ slug, name }) => (
+              <Link key={slug} href={`/boutique?category=${encodeURIComponent(slug)}`}>{name}</Link>
             ))}
-          </ul>
+            {hasAdminAccess && <Link href="/admin">Administration</Link>}
+          </div>
+          <TopBar seller={sellerCta} />
         </nav>
       </div>
     </header>

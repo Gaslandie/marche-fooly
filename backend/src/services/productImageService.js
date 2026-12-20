@@ -1,3 +1,4 @@
+const { buffer: readBuffer } = require("node:stream/consumers");
 const crypto = require("node:crypto");
 const sharp = require("sharp");
 const mongoose = require("mongoose");
@@ -110,10 +111,10 @@ const ensureValidUploadBuffer = async (buffer) => {
   return { mimeType: detected.mime };
 };
 
-const processVariant = async (buffer, { width, quality }) => {
+const processVariant = async (buffer, { width, quality, limitInputPixels = MAX_INPUT_PIXELS }) => {
   const result = await sharp(buffer, {
     animated: false,
-    limitInputPixels: MAX_INPUT_PIXELS,
+    limitInputPixels,
   })
     .rotate()
     .resize({
@@ -132,6 +133,40 @@ const processVariant = async (buffer, { width, quality }) => {
     bytes: result.data.length,
     contentHash: hashBuffer(result.data),
   };
+};
+
+// Les droits sont revérifiés par le contrôleur avant chaque lecture du cache.
+// Une seule taille publique supplémentaire, sans fichier ni écriture en base.
+const previews = new Map();
+const pendingPreviews = new Map();
+
+const getSmallPublicThumb = async (bucket, file) => {
+  const { variant, width, height, contentHash } = file.metadata;
+  const longest = Math.max(width, height);
+  if (variant !== "thumb" || !(longest > 320 && longest <= 480) ||
+      !(file.length > 0 && file.length <= 512 * 1024)) return null;
+
+  const key = `${file._id}:${contentHash}`;
+  if (previews.has(key)) return previews.get(key);
+  if (pendingPreviews.has(key)) return pendingPreviews.get(key);
+  // Si le serveur est occupé, la vignette existante reste disponible.
+  if (pendingPreviews.size >= 8) return null;
+
+  const task = readBuffer(bucket.openDownloadStream(file._id))
+    .then(source => processVariant(source, { width: 320, quality: 72, limitInputPixels: 480 * 480 }))
+    .then(preview => {
+      if (preview.bytes >= file.length) return null;
+      // Au plus 8 Mio de données en mémoire par processus.
+      if (preview.bytes <= 64 * 1024) {
+        if (previews.size >= 128) previews.delete(previews.keys().next().value);
+        previews.set(key, preview);
+      }
+      return preview;
+    })
+    .catch(() => null)
+    .finally(() => pendingPreviews.delete(key));
+  pendingPreviews.set(key, task);
+  return task;
 };
 
 const uploadBufferToGridFs = (bucket, buffer, filename, metadata) =>
@@ -394,4 +429,5 @@ module.exports = {
   markProductImageAttached,
   cleanupTemporaryProductImages,
   getBucket,
+  getSmallPublicThumb,
 };

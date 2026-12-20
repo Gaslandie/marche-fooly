@@ -26,12 +26,18 @@ const STATUS_BADGE: Record<string, string> = {
   suspended: "bg-danger",
 };
 
+const STATUS_LABEL: Record<string, string> = {
+  active: "Actif",
+  pending: "En attente",
+  suspended: "Suspendu",
+};
+
 const ROLE_LABEL: Record<string, string> = {
   customer: "Client",
   seller: "Vendeur",
-  staff: "Staff",
-  admin: "Admin",
-  owner: "Owner",
+  staff: "Membre de l’équipe",
+  admin: "Administrateur",
+  owner: "Propriétaire",
 };
 
 const EDITABLE_ROLES = ["customer", "staff", "admin"];
@@ -67,7 +73,7 @@ export default function AdminUsersTable({
               <th scope="col">Inscrit le</th>
               {showRoleActions && (
                 <th scope="col" className="text-end">
-                  Gestion rôle
+                  Modification du rôle
                 </th>
               )}
             </tr>
@@ -91,7 +97,7 @@ export default function AdminUsersTable({
                   <span
                     className={`badge rounded-pill ${STATUS_BADGE[u.status] ?? "bg-secondary"}`}
                   >
-                    {u.status}
+                    {STATUS_LABEL[u.status] ?? u.status}
                   </span>
                 </td>
                 <td>

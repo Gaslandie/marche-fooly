@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import SearchBar from "@/components/common/SearchBar";
-import { useCart } from "@/components/cart/CartProvider";
+import CartIcon from "@/components/cart/CartIcon";
 import type { SellerCta } from "@/lib/sellerCta";
 import type { CategoryItem } from "@/types/catalog";
 import styles from "@/styles/mobileNavigation.module.css";
@@ -14,7 +13,7 @@ type Props = {
   isAuthenticated: boolean;
   hasAdminAccess: boolean;
   sellerCta: SellerCta | null;
-  unreadNotifications: number;
+  notificationBadge: ReactNode;
 };
 
 export default function MobileNavigation({
@@ -22,21 +21,16 @@ export default function MobileNavigation({
   isAuthenticated,
   hasAdminAccess,
   sellerCta,
-  unreadNotifications,
+  notificationBadge,
 }: Props) {
-  const [panel, setPanel] = useState<"search" | "menu" | null>(null);
+  const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const searchRef = useRef<HTMLDivElement>(null);
-  const searchButtonRef = useRef<HTMLButtonElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
-  const { totalQuantity } = useCart();
 
   useEffect(() => {
-    if (panel === "search") searchRef.current?.querySelector("input")?.focus();
-    if (!panel) return;
-
-    const close = () => setPanel(null);
+    if (!open) return;
+    const close = () => setOpen(false);
     const outside = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) close();
     };
@@ -50,18 +44,17 @@ export default function MobileNavigation({
       window.removeEventListener("popstate", close);
       desktop.removeEventListener("change", resize);
     };
-  }, [panel]);
+  }, [open]);
 
   const links = [
     { href: "/", label: "Accueil", icon: "bi bi-house" },
     { href: "/boutique", label: "Boutique", icon: "bi bi-shop-window" },
     { href: "/mon-compte", label: "Mon compte", icon: "bi bi-person-circle" },
-    { href: "/panier", label: "Panier", icon: "bi bi-cart3", count: totalQuantity },
     {
       href: isAuthenticated ? "/favoris" : "/mon-compte?retour=/favoris",
       label: "Favoris", icon: "bi bi-heart",
     },
-    ...(isAuthenticated ? [{ href: "/notifications", label: "Notifications", icon: "bi bi-bell", count: unreadNotifications }] : []),
+    ...(isAuthenticated ? [{ href: "/notifications", label: "Notifications", icon: "bi bi-bell" }] : []),
     { href: "/contact", label: "Contact", icon: "bi bi-chat-dots" },
     ...(sellerCta ? [sellerCta] : []),
     ...(hasAdminAccess ? [{ href: "/admin", label: "Administration", icon: "bi bi-shield-lock" }] : []),
@@ -71,42 +64,32 @@ export default function MobileNavigation({
     <div
       className={styles.root}
       ref={rootRef}
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
       onKeyDown={(event) => {
-        if (event.key === "Escape" && panel) {
+        if (event.key === "Escape" && open) {
           event.preventDefault();
-          (panel === "search" ? searchButtonRef : menuButtonRef).current?.focus();
-          setPanel(null);
+          menuButtonRef.current?.focus();
+          setOpen(false);
         }
       }}
     >
       <div className={styles.controls}>
-        <button
-          type="button"
-          className={styles.toggle}
-          ref={searchButtonRef}
-          aria-label={panel === "search" ? "Fermer la recherche" : "Ouvrir la recherche"}
-          aria-expanded={panel === "search"}
-          aria-controls="mobile-search"
-          onClick={() => setPanel(panel === "search" ? null : "search")}
-        >
-          <i className={`bi ${panel === "search" ? "bi-x-lg" : "bi-search"}`} aria-hidden="true" />
-        </button>
+        <CartIcon />
         <button
           type="button"
           className={styles.toggle}
           ref={menuButtonRef}
-          aria-label={panel === "menu" ? "Fermer le menu" : "Ouvrir le menu"}
-          aria-expanded={panel === "menu"}
+          aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
+          aria-expanded={open}
           aria-controls="mobile-menu"
-          onClick={() => setPanel(panel === "menu" ? null : "menu")}
+          onClick={() => setOpen(!open)}
         >
-          <i className={`bi ${panel === "menu" ? "bi-x-lg" : "bi-list"}`} aria-hidden="true" />
+          <i className={`bi ${open ? "bi-x-lg" : "bi-list"}`} aria-hidden="true" />
         </button>
       </div>
-      <div id="mobile-search" className={styles.panel} hidden={panel !== "search"} ref={searchRef}>
-        <SearchBar />
-      </div>
-      <nav id="mobile-menu" className={styles.panel} hidden={panel !== "menu"} aria-label="Navigation mobile">
+      <nav id="mobile-menu" className={styles.panel} hidden={!open} aria-label="Navigation mobile">
         <details className={styles.categories}>
           <summary>
             <i className="bi bi-grid" aria-hidden="true" />
@@ -115,7 +98,7 @@ export default function MobileNavigation({
           </summary>
           <ul className={styles.categoryLinks}>
             <li>
-              <Link href="/categories" onNavigate={() => setPanel(null)}>
+              <Link href="/categories" onNavigate={() => setOpen(false)}>
                 Toutes les catégories
               </Link>
             </li>
@@ -123,7 +106,7 @@ export default function MobileNavigation({
               <li key={category.slug}>
                 <Link
                   href={`/boutique?category=${encodeURIComponent(category.slug)}`}
-                  onNavigate={() => setPanel(null)}
+                  onNavigate={() => setOpen(false)}
                 >
                   <i className={category.icon} aria-hidden="true" />
                   {category.name}
@@ -138,13 +121,11 @@ export default function MobileNavigation({
               <Link
                 href={link.href}
                 aria-current={pathname === link.href ? "page" : undefined}
-                onNavigate={() => setPanel(null)}
+                onNavigate={() => setOpen(false)}
               >
                 <i className={link.icon} aria-hidden="true" />
                 <span>{link.label}</span>
-                {"count" in link && typeof link.count === "number" && link.count > 0 && (
-                  <span className={styles.count}>{link.count > 99 ? "99+" : link.count}</span>
-                )}
+                {link.href === "/notifications" && notificationBadge}
               </Link>
             </li>
           ))}

@@ -47,27 +47,13 @@
   margin-top: 8px;
   padding-top: 12px;
   border-top: 1px solid var(--mf-border);
-  max-height: calc(100dvh - 100px);
+  max-height: calc(100dvh - 155px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 .panel[hidden] {
   display: none;
-}
-
-.panel :global(.mf-searchbar) {
-  flex-direction: row;
-}
-
-.panel :global(.mf-searchbar input) {
-  min-width: 0;
-  width: 0;
-}
-
-.panel :global(.mf-searchbar .btn) {
-  width: auto;
-  margin: 5px;
 }
 
 .links {
@@ -100,7 +86,7 @@
 
 .links i {
   flex-shrink: 0;
-  color: var(--mf-orange);
+  color: var(--mf-orange-dark);
   font-size: 1.1rem;
 }
 
@@ -108,7 +94,7 @@
   margin-left: auto;
   padding: 2px 6px;
   border-radius: 999px;
-  background: var(--mf-orange);
+  background: var(--mf-orange-dark);
   color: white;
   font-size: 0.75rem;
 }

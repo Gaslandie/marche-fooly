@@ -13,8 +13,8 @@ type Props = {
 
 const ROLE_OPTIONS: Array<{ value: EditableRole; label: string }> = [
   { value: "customer", label: "Client" },
-  { value: "staff", label: "Staff" },
-  { value: "admin", label: "Admin" },
+  { value: "staff", label: "Membre de l’équipe" },
+  { value: "admin", label: "Administrateur" },
 ];
 
 export default function AdminUserRoleActions({ userId, currentRole }: Props) {
@@ -75,11 +75,11 @@ export default function AdminUserRoleActions({ userId, currentRole }: Props) {
         </select>
         <button
           type="button"
-          className="btn btn-dark btn-sm"
+          className="btn btn-dark btn-sm text-nowrap"
           onClick={submit}
           disabled={!changed || pending}
         >
-          {pending ? "…" : "OK"}
+          {pending ? "Enregistrement…" : "Enregistrer le rôle"}
         </button>
       </div>
       {message && <span className="text-danger small">{message}</span>}

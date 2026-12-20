@@ -70,7 +70,7 @@ export async function getMyFavorites(
   }
 }
 
-export async function getMyFavoriteCount(): Promise<number> {
+export async function getMyFavoriteCount(): Promise<number | null> {
   const result = await getMyFavorites({ limit: 1 });
-  return result?.pagination.total ?? 0;
+  return result?.pagination.total ?? null;
 }

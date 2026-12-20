@@ -111,7 +111,7 @@ const ensureValidUploadBuffer = async (buffer) => {
   return { mimeType: detected.mime };
 };
 
-const processVariant = async (buffer, { width, quality, limitInputPixels = MAX_INPUT_PIXELS }) => {
+const processVariant = async (buffer, { width, quality, effort = 4, limitInputPixels = MAX_INPUT_PIXELS }) => {
   const result = await sharp(buffer, {
     animated: false,
     limitInputPixels,
@@ -123,7 +123,7 @@ const processVariant = async (buffer, { width, quality, limitInputPixels = MAX_I
       fit: "inside",
       withoutEnlargement: true,
     })
-    .webp({ quality, effort: 4 })
+    .webp({ quality, effort })
     .toBuffer({ resolveWithObject: true });
 
   return {
@@ -155,7 +155,8 @@ const getSmallPublicThumb = async (bucket, file, requestedWidth) => {
   if (pendingPreviews.size >= 8) return null;
 
   const task = readBuffer(bucket.openDownloadStream(file._id))
-    .then(source => processVariant(source, { width: edge, quality: 72, limitInputPixels: 480 * 480 }))
+    // Seules les variantes calculées à la volée utilisent le réglage rapide.
+    .then(source => processVariant(source, { width: edge, quality: 72, effort: 2, limitInputPixels: 480 * 480 }))
     .then(preview => {
       if (preview.bytes >= file.length) return null;
       // Au plus 8 Mio de données en mémoire par processus.

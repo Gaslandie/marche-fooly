@@ -1,3 +1,6 @@
+import { Suspense } from "react";
+import { getUnreadNotificationCount } from "@/lib/notifications";
+import mobileStyles from "@/styles/mobileNavigation.module.css";
 import Image from "next/image";
 import Link from "next/link";
 import CartIcon from "@/components/cart/CartIcon";
@@ -22,16 +25,32 @@ type HeaderProps = {
   user: AuthUser | null;
   sellerStatus: SellerCtaStatus;
   showSellerEntry: boolean;
-  unreadNotifications: number;
 };
+
+async function NotificationBadge({ count, className }: {
+  count: Promise<number>;
+  className: string;
+}) {
+  const unread = await count;
+  if (!unread) return null;
+  return (
+    <>
+      <span aria-hidden="true" className={className}>{unread > 99 ? "99+" : unread}</span>
+      <span className="visually-hidden">
+        {unread === 1 ? "1 notification non lue" : `${unread} notifications non lues`}
+      </span>
+    </>
+  );
+}
 
 export default function Header({
   categories,
   user,
   sellerStatus,
   showSellerEntry,
-  unreadNotifications,
 }: HeaderProps) {
+  // Une seule lecture pour les deux menus, isolée du rendu du panier et des pages.
+  const unread = user ? getUnreadNotificationCount() : null;
   const hasAdminAccess = user ? hasBackOfficeAccess(user.role) : false;
   const sellerCta = showSellerEntry ? getSellerCta(sellerStatus) : null;
   const available = categories.filter((category) => category.productCount > 0);
@@ -66,22 +85,13 @@ export default function Header({
           </div>
 
           <div className="d-none d-lg-flex align-items-center gap-2">
-            {user && (
-              <Link
-                href="/notifications"
-                className="mf-icon-link"
-                aria-label={
-                  unreadNotifications > 0
-                    ? `${unreadNotifications} notifications non lues`
-                    : "Notifications"
-                }
-              >
+            {unread && (
+              <Link href="/notifications" className="mf-icon-link">
                 <i className="bi bi-bell" aria-hidden="true"></i>
-                {unreadNotifications > 0 && (
-                  <span className="mf-icon-badge">
-                    {unreadNotifications > 99 ? "99+" : unreadNotifications}
-                  </span>
-                )}
+                <span className="visually-hidden">Notifications</span>
+                <Suspense fallback={null}>
+                  <NotificationBadge count={unread} className="mf-icon-badge" />
+                </Suspense>
               </Link>
             )}
             <Link
@@ -101,7 +111,11 @@ export default function Header({
             isAuthenticated={Boolean(user)}
             hasAdminAccess={hasAdminAccess}
             sellerCta={sellerCta}
-            unreadNotifications={unreadNotifications}
+            notificationBadge={unread && (
+              <Suspense fallback={null}>
+                <NotificationBadge count={unread} className={mobileStyles.count} />
+              </Suspense>
+            )}
           />
         </div>
 

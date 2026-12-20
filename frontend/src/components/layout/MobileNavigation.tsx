@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import CartIcon from "@/components/cart/CartIcon";
@@ -13,7 +13,7 @@ type Props = {
   isAuthenticated: boolean;
   hasAdminAccess: boolean;
   sellerCta: SellerCta | null;
-  unreadNotifications: number;
+  notificationBadge: ReactNode;
 };
 
 export default function MobileNavigation({
@@ -21,7 +21,7 @@ export default function MobileNavigation({
   isAuthenticated,
   hasAdminAccess,
   sellerCta,
-  unreadNotifications,
+  notificationBadge,
 }: Props) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -54,7 +54,7 @@ export default function MobileNavigation({
       href: isAuthenticated ? "/favoris" : "/mon-compte?retour=/favoris",
       label: "Favoris", icon: "bi bi-heart",
     },
-    ...(isAuthenticated ? [{ href: "/notifications", label: "Notifications", icon: "bi bi-bell", count: unreadNotifications }] : []),
+    ...(isAuthenticated ? [{ href: "/notifications", label: "Notifications", icon: "bi bi-bell" }] : []),
     { href: "/contact", label: "Contact", icon: "bi bi-chat-dots" },
     ...(sellerCta ? [sellerCta] : []),
     ...(hasAdminAccess ? [{ href: "/admin", label: "Administration", icon: "bi bi-shield-lock" }] : []),
@@ -125,9 +125,7 @@ export default function MobileNavigation({
               >
                 <i className={link.icon} aria-hidden="true" />
                 <span>{link.label}</span>
-                {"count" in link && typeof link.count === "number" && link.count > 0 && (
-                  <span className={styles.count}>{link.count > 99 ? "99+" : link.count}</span>
-                )}
+                {link.href === "/notifications" && notificationBadge}
               </Link>
             </li>
           ))}

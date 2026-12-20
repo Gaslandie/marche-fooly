@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const { activeCategoryIds } = require("../services/publicCatalog");
 
-const { getBucket } = require("../services/productImageService");
+const { getBucket, getSmallPublicThumb } = require("../services/productImageService");
 const Product = require("../models/Product");
 const SellerProfile = require("../models/SellerProfile");
 const { authenticate } = require("../middlewares/authenticate");
@@ -88,14 +88,17 @@ const getProductImage = async (req, res, next) => {
     }
     const privateResponse = !isPublic || Boolean(req.headers.authorization);
 
-    const etag = buildEtag(file);
+    const preview = !privateResponse && req.query.w === "320"
+      ? await getSmallPublicThumb(bucket, file)
+      : null;
+    const etag = preview ? `"${preview.contentHash}-thumb-320"` : buildEtag(file);
     const lastModified = file.uploadDate
       ? new Date(file.uploadDate).toUTCString()
       : new Date().toUTCString();
 
     res.set({
       "Content-Type": contentType,
-      "Content-Length": String(file.length || 0),
+      "Content-Length": String(preview?.bytes ?? file.length ?? 0),
       "Cache-Control": privateResponse
         ? "private, no-store, max-age=0"
         : "public, max-age=60, must-revalidate",
@@ -109,6 +112,7 @@ const getProductImage = async (req, res, next) => {
       return res.status(304).end();
     }
 
+    if (preview) return res.end(preview.buffer);
     return bucket
       .openDownloadStream(fileId)
       .once("error", next)

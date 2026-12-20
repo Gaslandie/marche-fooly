@@ -165,6 +165,28 @@ test("photos privées : propriétaire, équipe, autre compte, publication et ré
   assert.equal(published.status, 200);
   assert.match(published.headers.get("cache-control"), /public.*max-age=60.*must-revalidate/);
   assert.equal(published.headers.get("content-type"), "image/webp");
+  product.coverImage.thumbFileId = image.thumbFileId;
+  const thumbUrl = `${base}/api/media/images/${image.thumbFileId}?v=${image.version}`;
+  const smallUrl = `${thumbUrl}&w=320`;
+  const dimensions = async response => {
+    const bytes = Buffer.from(await response.arrayBuffer());
+    assert.equal(bytes.length, Number(response.headers.get("content-length")));
+    const { width, height, format } = await sharp(bytes).metadata();
+    return [width, height, format];
+  };
+  const standard = await fetch(thumbUrl);
+  const small = await fetch(smallUrl, { headers: { "If-None-Match": standard.headers.get("etag") } });
+  assert.equal(small.status, 200);
+  assert.deepEqual(await dimensions(standard), [480, 288, "webp"]);
+  assert.deepEqual(await dimensions(small), [320, 192, "webp"]);
+  assert.ok(Number(small.headers.get("content-length")) < Number(standard.headers.get("content-length")));
+  const conditional = { headers: { "If-None-Match": small.headers.get("etag") } };
+  assert.equal((await fetch(smallUrl, conditional)).status, 304);
+  assert.deepEqual(await dimensions(await fetch(`${thumbUrl}&w=200`)), [480, 288, "webp"]);
+  assert.deepEqual(await dimensions(await fetch(`${url}&w=320`)), [1200, 720, "webp"]);
+  const privateThumb = await fetch(smallUrl, { headers: { Authorization: `Bearer ${tokens[0]}` } });
+  assert.match(privateThumb.headers.get("cache-control"), /private.*no-store/);
+  assert.deepEqual(await dimensions(privateThumb), [480, 288, "webp"]);
   const file = files.get(image.largeFileId);
   file.contentType = "image/webp";
   delete file.metadata.mimeType;
@@ -176,6 +198,7 @@ test("photos privées : propriétaire, équipe, autre compte, publication et ré
   file.metadata.mimeType = "image/webp";
   assert.equal((await get(null)).status, 200, "fichier MongoDB 7 avec mimeType dans metadata");
   profile.status = "suspended";
+  assert.equal((await fetch(smallUrl, conditional)).status, 401, "le cache de vignettes respecte la suspension");
   assert.equal((await get(null)).status, 401, "la suspension retire aussi les images du catalogue public");
   profile.status = "approved";
   product.status = "out_of_stock";

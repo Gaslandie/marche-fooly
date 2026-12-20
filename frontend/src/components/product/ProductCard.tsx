@@ -30,7 +30,10 @@ export default function ProductCard({ product, view = "grid", mediaAction, headi
             loading="lazy"
             decoding="async"
             fill
-            sizes={list ? "(max-width: 575px) 33vw, 240px" : "(max-width: 575px) 50vw, 360px"}
+            responsiveThumb={Boolean(product.coverThumbUrl)}
+            sizes={list
+              ? "auto, (max-width: 575px) 33vw, 240px"
+              : "auto, (max-width: 351px) 100vw, (max-width: 575px) calc(50vw - 18px), (max-width: 1199px) 300px, 420px"}
           />
         ) : (
           <i className={product.icon} aria-hidden="true" />

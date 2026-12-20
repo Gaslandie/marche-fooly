@@ -7,9 +7,9 @@
   },
   "scripts": {
     "icons": "node scripts/build-icons.mjs",
-    "predev": "npm run icons",
+    "predev": "npm run icons && node scripts/build-bootstrap.mjs --dev",
     "dev": "next dev",
-    "prebuild": "npm run icons",
+    "prebuild": "npm run icons && node scripts/build-bootstrap.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
@@ -28,6 +28,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
+    "postcss": "8.5.23",
     "typescript": "^5"
   }
 }

@@ -35,13 +35,16 @@ const REVALIDATE_SECONDS = 60;
  * @param path Chemin commençant par "/api/..." (ex: "/api/products").
  * @throws Error si la réponse réseau n'est pas OK ou si le JSON est invalide.
  */
-async function request<TData>(path: string): Promise<ApiResponse<TData>> {
+async function request<TData>(path: string, signal?: AbortSignal): Promise<ApiResponse<TData>> {
   const url = `${getApiBaseUrl()}${path}`;
 
   let res: Response;
   try {
     const detail = /[?&](id|slug)=/.test(path);
-    res = await fetch(url, detail ? { cache: "no-store" } : { next: { revalidate: REVALIDATE_SECONDS } });
+    res = await fetch(url, {
+      ...(signal && { signal }),
+      ...(detail ? { cache: "no-store" as const } : { next: { revalidate: REVALIDATE_SECONDS } }),
+    });
   } catch {
     throw new Error(
       "Impossible de joindre le serveur Marché Fooly. Vérifiez votre connexion.",
@@ -279,19 +282,21 @@ export type GetProductsParams = {
 /** Pagination publique, utilisée aussi pour parcourir tout le sitemap. */
 export async function getPublicProductsPage(
   params: GetProductsParams = {},
+  signal?: AbortSignal,
 ): Promise<ApiListData<ApiProduct> & { priceLimits?: { min: number; max: number } }> {
   const query = buildQuery({
     ...params,
     limit: params.limit ?? 100,
   });
-  const body = await request<ApiListData<ApiProduct>>(`/api/products${query}`);
+  const body = await request<ApiListData<ApiProduct>>(`/api/products${query}`, signal);
   return body.data;
 }
 
 export async function getProducts(
   params: GetProductsParams = {},
+  signal?: AbortSignal,
 ): Promise<ProductItem[]> {
-  const data = await getPublicProductsPage(params);
+  const data = await getPublicProductsPage(params, signal);
   return data.items.map(toProductItem);
 }
 

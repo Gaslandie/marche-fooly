@@ -43,11 +43,13 @@ export async function getUnreadNotificationCount(): Promise<number> {
   try {
     const result = await backendJson("/api/notifications/unread-count", {
       method: "GET",
+      signal: AbortSignal.timeout(3000),
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!result.ok) return 0;
     const body = result.body as BackendUnreadCountBody | null;
-    return body?.data?.unreadCount ?? 0;
+    const count = body?.data?.unreadCount;
+    return typeof count === "number" && Number.isSafeInteger(count) && count > 0 ? count : 0;
   } catch {
     return 0;
   }

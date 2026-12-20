@@ -136,24 +136,26 @@ const processVariant = async (buffer, { width, quality, limitInputPixels = MAX_I
 };
 
 // Les droits sont revérifiés par le contrôleur avant chaque lecture du cache.
-// Une seule taille publique supplémentaire, sans fichier ni écriture en base.
+// Deux tailles publiques supplémentaires, sans fichier ni écriture en base.
 const previews = new Map();
 const pendingPreviews = new Map();
 
-const getSmallPublicThumb = async (bucket, file) => {
+const getSmallPublicThumb = async (bucket, file, requestedWidth) => {
+  if (requestedWidth !== "320" && requestedWidth !== "384") return null;
+  const edge = Number(requestedWidth);
   const { variant, width, height, contentHash } = file.metadata;
   const longest = Math.max(width, height);
-  if (variant !== "thumb" || !(longest > 320 && longest <= 480) ||
+  if (variant !== "thumb" || !(longest > edge && longest <= 480) ||
       !(file.length > 0 && file.length <= 512 * 1024)) return null;
 
-  const key = `${file._id}:${contentHash}`;
+  const key = `${file._id}:${contentHash}:${edge}`;
   if (previews.has(key)) return previews.get(key);
   if (pendingPreviews.has(key)) return pendingPreviews.get(key);
   // Si le serveur est occupé, la vignette existante reste disponible.
   if (pendingPreviews.size >= 8) return null;
 
   const task = readBuffer(bucket.openDownloadStream(file._id))
-    .then(source => processVariant(source, { width: 320, quality: 72, limitInputPixels: 480 * 480 }))
+    .then(source => processVariant(source, { width: edge, quality: 72, limitInputPixels: 480 * 480 }))
     .then(preview => {
       if (preview.bytes >= file.length) return null;
       // Au plus 8 Mio de données en mémoire par processus.

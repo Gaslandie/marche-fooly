@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import ProductCard from "@/components/product/ProductCard";
 import { siteConfig } from "@/config/site";
-import { getSellerCta, hasSellerProfileStatus } from "@/lib/sellerCta";
+import { getSellerCta } from "@/lib/sellerCta";
 import type { SellerCtaStatus } from "@/lib/sellerCta";
 import type { CategoryItem, ProductItem } from "@/types/catalog";
 import styles from "@/app/page.module.css";
@@ -22,7 +22,6 @@ export default function HomePage({
   products,
 }: HomePageProps) {
   const seller = getSellerCta(sellerStatus);
-  const hasSeller = hasSellerProfileStatus(sellerStatus);
   const count = categories.reduce((n, category) => n + category.productCount, 0);
 
   return (
@@ -51,7 +50,7 @@ export default function HomePage({
       <section aria-labelledby="home-products">
         <div className={styles.heading}>
           <h2 id="home-products">Produits locaux</h2>
-          <Link href="/categories">Tous les rayons <i className="bi bi-chevron-right" aria-hidden="true" /></Link>
+          <Link href="/categories">Catégories <i className="bi bi-chevron-right" aria-hidden="true" /></Link>
         </div>
         {products.length > 0 ? (
           <div className={catalog.productGrid}>
@@ -69,17 +68,6 @@ export default function HomePage({
         )}
       </section>
 
-      {showSellerEntry && (
-        <section className={styles.seller}>
-          <div>
-            <h2>{hasSeller ? "Votre boutique" : "Vendre sur Marché Fooly"}</h2>
-            <p className="mb-0">{hasSeller
-              ? "Retrouvez vos demandes, vos articles et vos commandes."
-              : "Créez un compte et demandez votre boutique. Après validation, publiez vos produits et recevez vos commandes."}</p>
-          </div>
-          <Link href={seller.href} className="btn btn-outline-dark">{seller.label}</Link>
-        </section>
-      )}
       <div className={styles.help}>
         <span><i className="bi bi-bag-check me-2" aria-hidden="true" />Paiement à la livraison ou au retrait</span>
         <Link href="/aide">Centre d’aide</Link>

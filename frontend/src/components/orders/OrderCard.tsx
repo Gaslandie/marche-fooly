@@ -44,19 +44,19 @@ function sellerName(seller: PublicOrder["seller"]): string {
 
 export default function OrderCard({ order }: Props) {
   const badgeClass = `badge bg-${orderStatusClass(order.status)} rounded-pill`;
-  const timeline = buildOrderTimeline(order.status);
   const dateValue = order.placedAt || order.createdAt;
   const isPickup = order.fulfillmentMethod === "seller_pickup";
+  const timeline = buildOrderTimeline(order.status, isPickup);
   const location = isPickup
     ? "Retrait en boutique"
-    : order.shippingAddress?.city || "Livraison";
+    : order.shippingAddress?.city ? `Livraison à ${order.shippingAddress.city}` : "Livraison à domicile";
 
   return (
     <article className={styles.orderCard}>
       {/* Header */}
       <div className={styles.orderHeader}>
         <div>
-          <span className={styles.orderId}>Commande #{order.reference}</span>
+          <span className={styles.orderId}>Commande {order.reference}</span>
         </div>
         <div className={styles.orderMeta}>
           <i className="bi bi-calendar3" aria-hidden="true"></i>
@@ -77,7 +77,7 @@ export default function OrderCard({ order }: Props) {
           {location}
         </div>
         <span className={`ms-auto ${badgeClass}`}>
-          {orderStatusLabel(order.status)}
+          {orderStatusLabel(order.status, isPickup)}
         </span>
       </div>
 
@@ -128,7 +128,7 @@ export default function OrderCard({ order }: Props) {
       {/* Footer */}
       <div className={styles.orderFooter}>
         <div className={styles.orderTotal}>
-          Total :{" "}
+          {order.status === "cancelled" ? "Total annulé" : "Total"}{" "}
           <span className={styles.orderTotalValue}>
             {formatPrice(order.totalAmount, order.currency)}
           </span>

@@ -115,13 +115,8 @@ export default function ContactForm({ hasSellerStatus = false }: ContactFormProp
   return (
     <form className={styles.formCard} onSubmit={handleSubmit}>
       <div className="mb-4">
-        <span className="fw-bold mf-heading-label" style={{ color: "var(--mf-orange-text)" }}>
-          Envoyer un message
-        </span>
-        <h2 className="h2 fw-bold mb-2">Comment pouvons-nous vous aider ?</h2>
-        <p className="text-secondary mb-0">
-          Votre message sera transmis directement à l&apos;équipe FOOLY, qui vous répondra dans les meilleurs délais.
-        </p>
+        <h2 className="h4 fw-bold mb-2">Écrire à l’équipe FOOLY</h2>
+        <p className="text-secondary mb-0">Pour une commande, indiquez sa référence dans votre message.</p>
       </div>
 
       <div className="row g-3">
@@ -144,7 +139,7 @@ export default function ContactForm({ hasSellerStatus = false }: ContactFormProp
 
         <div className="col-md-6">
           <label className={styles.inputLabel} htmlFor="phone">
-            Téléphone
+            Téléphone (facultatif)
           </label>
           <input
             id="phone"
@@ -161,7 +156,7 @@ export default function ContactForm({ hasSellerStatus = false }: ContactFormProp
 
         <div className="col-md-6">
           <label className={styles.inputLabel} htmlFor="email">
-            Email
+            Adresse e-mail
           </label>
           <input
             id="email"
@@ -199,7 +194,7 @@ export default function ContactForm({ hasSellerStatus = false }: ContactFormProp
 
         <div className="col-12">
           <label className={styles.inputLabel} htmlFor="message">
-            Message
+            Message (10 caractères minimum)
           </label>
           <textarea
             id="message"

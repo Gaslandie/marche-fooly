@@ -227,7 +227,7 @@ export function toProductItem(api: ApiProduct): ProductItem {
     icon: "bi bi-box-seam",
     categorySlug: refCategorySlug(api.category),
     categoryName: refCategoryName(api.category),
-    badge: api.isFeatured ? "Populaire" : undefined,
+    badge: api.isFeatured ? "À la une" : undefined,
     stockLabel: inStock ? "En stock" : "Rupture de stock",
     stockQuantity: inStock ? api.stockQuantity : 0,
     inStock,

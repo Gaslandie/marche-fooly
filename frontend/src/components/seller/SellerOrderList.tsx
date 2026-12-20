@@ -33,7 +33,7 @@ type Props = {
 
 function orderLocation(order: PublicOrder): string {
   if (order.fulfillmentMethod === "seller_pickup") return "Retrait en boutique";
-  return order.shippingAddress?.city || "Livraison";
+  return order.shippingAddress?.city ? `Livraison à ${order.shippingAddress.city}` : "Livraison à domicile";
 }
 
 export default function SellerOrderList({ orders }: Props) {
@@ -62,7 +62,7 @@ export default function SellerOrderList({ orders }: Props) {
               <th scope="col">Référence</th>
               <th scope="col">Date</th>
               <th scope="col">Client</th>
-              <th scope="col">Lieu</th>
+              <th scope="col">Réception</th>
               <th scope="col">Total</th>
               <th scope="col">Statut</th>
               <th scope="col" className="text-end">
@@ -92,7 +92,7 @@ export default function SellerOrderList({ orders }: Props) {
                     <span
                       className={`badge rounded-pill bg-${orderStatusClass(order.status)}`}
                     >
-                      {orderStatusLabel(order.status)}
+                      {orderStatusLabel(order.status, order.fulfillmentMethod === "seller_pickup")}
                     </span>
                   </td>
                   <td className="text-end">

@@ -359,10 +359,11 @@ export default function SellerProductForm({
 
         <div className="col-12">
           <label className="form-label fw-semibold" htmlFor="p-short">
-            Description courte (optionnel)
+            Description courte (facultative)
           </label>
           <input
             id="p-short"
+            aria-describedby="unit-hint"
             type="text"
             className="form-control"
             value={values.shortDescription}
@@ -370,6 +371,7 @@ export default function SellerProductForm({
             maxLength={220}
             disabled={submitting}
           />
+          <p className="form-text" id="unit-hint">Précisez ce que couvre le prix, par exemple 1 kg, une pièce ou un lot de 6.</p>
         </div>
 
         <div className="col-12">
@@ -430,7 +432,7 @@ export default function SellerProductForm({
 
         <div className="col-sm-6">
           <label className="form-label fw-semibold" htmlFor="p-price">
-            Prix (GNF)
+            Prix de vente (GNF)
           </label>
           <input
             id="p-price"
@@ -460,6 +462,9 @@ export default function SellerProductForm({
             required
             disabled={submitting}
           />
+          {values.stockQuantity !== "" && Number(values.stockQuantity) === 0 && (
+            <p className="form-text text-warning-emphasis" role="status">À zéro, ce produit ne peut pas être commandé.</p>
+          )}
         </div>
 
         <div className="col-sm-6">
@@ -472,10 +477,26 @@ export default function SellerProductForm({
             min={0}
             step={1}
             className="form-control"
-            value={values.deliveryFee}
+            value={values.isFreeDelivery ? "0" : values.deliveryFee}
             onChange={(e) => update("deliveryFee", e.target.value)}
             disabled={submitting || values.isFreeDelivery}
           />
+          <div className="form-check mt-2">
+            <input
+              id="p-free"
+              type="checkbox"
+              className="form-check-input"
+              checked={values.isFreeDelivery}
+              onChange={(e) => update("isFreeDelivery", e.target.checked)}
+              disabled={submitting}
+            />
+            <label className="form-check-label" htmlFor="p-free">
+              Livraison gratuite
+            </label>
+          </div>
+          {!values.isFreeDelivery && !Number(values.deliveryFee) && (
+            <p className="form-text">Si le montant reste vide ou à zéro, la livraison sera gratuite.</p>
+          )}
           {!values.isFreeDelivery && Number(values.deliveryFee) > 0 && Number(values.deliveryFee) >= Number(values.price) && (
             <p className="form-text text-warning-emphasis" role="status">
               La livraison coûte autant ou plus que le produit. Vérifiez le montant en GNF avant publication.
@@ -546,21 +567,7 @@ export default function SellerProductForm({
           )}
         </div>
 
-        <div className="col-12">
-          <div className="form-check">
-            <input
-              id="p-free"
-              type="checkbox"
-              className="form-check-input"
-              checked={values.isFreeDelivery}
-              onChange={(e) => update("isFreeDelivery", e.target.checked)}
-              disabled={submitting}
-            />
-            <label className="form-check-label" htmlFor="p-free">
-              Livraison gratuite
-            </label>
-          </div>
-        </div>
+
       </div>
 
       {error && (

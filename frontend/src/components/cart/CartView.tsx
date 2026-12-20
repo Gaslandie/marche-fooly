@@ -14,7 +14,7 @@
  * Règles métier / sécurité :
  *   - Le sous-total affiché est PUREMENT INDICATIF. Le backend
  *     recalculera le total à la création de commande (POST /api/orders).
- *   - Le bouton « Passer à la caisse » mène vers /checkout (l'ancien
+ *   - Le bouton « Finaliser ma commande » mène vers /checkout (l'ancien
  *     lien pointait par erreur vers /boutique).
  *
  * Note pour GitHub Copilot :
@@ -36,7 +36,7 @@ import { formatPrice } from "@/utils/formatPrice";
 import styles from "@/styles/cart.module.css";
 
 export default function CartView() {
-  const { lines, subtotalDisplay, clearCart, quote, problem, reference } = useCart();
+  const { lines, totalQuantity, subtotalDisplay, clearCart, quote, problem, reference } = useCart();
   const currency = lines[0]?.currency ?? "GNF";
   const hasItems = lines.length > 0;
 
@@ -50,8 +50,7 @@ export default function CartView() {
             </div>
             <h2 className="h4 fw-bold">Votre panier est vide</h2>
             <p className="text-secondary mb-3">
-              Découvrez nos catégories et ajoutez vos produits préférés
-              auprès des vendeurs locaux de Sangarédi.
+              Choisissez un article dans la boutique pour commencer.
             </p>
             <div className="d-flex flex-wrap justify-content-center gap-2">
               <Link href="/boutique" className="btn btn-warning fw-bold">
@@ -77,7 +76,7 @@ export default function CartView() {
             <div className={styles.cartCard}>
               <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <h2 className="h5 fw-bold mb-0">
-                  {lines.length} produit{lines.length > 1 ? "s" : ""}
+                  {totalQuantity} article{totalQuantity > 1 ? "s" : ""}
                 </h2>
                 <button
                   type="button"
@@ -90,6 +89,7 @@ export default function CartView() {
                 </button>
               </div>
 
+              <p className="small text-secondary mb-0">Une seule boutique par commande.</p>
               {lines.map((line) => (
                 <CartItem key={line.productId} line={line} />
               ))}
@@ -109,24 +109,27 @@ export default function CartView() {
                 <span>Frais de livraison</span>
                 <strong>{quote ? formatPrice(quote.deliveryFee, currency) : "—"}</strong>
               </div>
+              {lines.length > 1 && quote && quote.deliveryFee > 0 && (
+                <p className="small text-secondary mb-2">Seuls les frais de livraison les plus élevés sont appliqués.</p>
+              )}
               <div className={styles.summaryTotal}>
                 <span>Total au retrait</span>
                 <strong>{quote ? formatPrice(quote.subtotal, currency) : "—"}</strong>
               </div>
 
               <div className={styles.summaryTotal}>
-                <span>Total livré</span>
+                <span>Total avec livraison</span>
                 <strong>
                   {quote ? formatPrice(quote.subtotal + quote.deliveryFee, currency) : "—"}
                 </strong>
               </div>
 
               <p className="text-secondary small mt-2 mb-0">
-                Choisissez la livraison ou le retrait à la caisse. Paiement à la réception.
+                Vous choisirez le mode de réception avant de confirmer la commande. Paiement à la réception.
               </p>
               <BasketStatus />
               {quote && !problem && !reference && <Link href="/checkout" className="btn btn-warning fw-bold w-100 mt-3">
-                Passer à la caisse{" "}
+                Finaliser ma commande{" "}
                 <i className="bi bi-arrow-right ms-1" aria-hidden="true"></i>
               </Link>}
 

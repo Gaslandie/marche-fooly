@@ -163,10 +163,10 @@ export default async function VendeurPage({ searchParams }: ListProps) {
     { icon: "bi bi-box-seam", label: "Produits", value: catalog?.pagination.total ?? "—" },
     { icon: "bi bi-stack", label: "Stock total", value: catalog?.totalStock ?? "—" },
     { icon: "bi bi-receipt", label: "Commandes reçues", value: ordersResult?.pagination.total ?? "—" },
-    { icon: "bi bi-hourglass", label: "En attente", value: ordersResult?.summary?.pending ?? "—" },
+    { icon: "bi bi-hourglass", label: "En attente de confirmation", value: ordersResult?.summary?.pending ?? "—" },
     {
       icon: "bi bi-cash-stack",
-      label: "CA livré",
+      label: "Ventes terminées, livraison incluse",
       value: ordersResult?.summary ? formatPrice(ordersResult.summary.delivered, "GNF") : "—",
     },
   ];
@@ -199,7 +199,7 @@ export default async function VendeurPage({ searchParams }: ListProps) {
         <div className="d-flex flex-wrap gap-2">
           <Link href="/vendeur/commandes" className="btn btn-outline-dark">
             <i className="bi bi-receipt me-1" aria-hidden="true"></i>
-            Voir mes commandes
+            Voir les commandes reçues
           </Link>
           <Link href="/vendeur/produits/nouveau" className="btn btn-warning fw-bold">
             <i className="bi bi-plus-lg me-1" aria-hidden="true"></i>

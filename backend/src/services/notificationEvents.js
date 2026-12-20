@@ -123,7 +123,12 @@ const notifyOrderStatusChanged = async ({ order, previousStatus, actor }) => {
   ]);
 
   const reference = order.reference;
-  const statusLabel = ORDER_STATUS_LABELS[order.status] || order.status;
+  const pickup = order.fulfillmentMethod === "seller_pickup";
+  const statusLabel = pickup && order.status === "shipped"
+    ? "prête à retirer en boutique"
+    : pickup && order.status === "delivered"
+      ? "retirée en boutique"
+      : ORDER_STATUS_LABELS[order.status] || order.status;
   const title = `Commande ${statusLabel}`;
   const reason = (order.cancellationReason || "").trim();
   const metadata = {
@@ -138,7 +143,7 @@ const notifyOrderStatusChanged = async ({ order, previousStatus, actor }) => {
 
   // Le motif accompagne l'annulation dans la notification: le client ne
   // doit pas avoir a deviner pourquoi sa commande n'arrivera pas.
-  const reasonSuffix = reason ? ` Motif indique : ${reason}` : "";
+  const reasonSuffix = reason ? ` Motif indiqué : ${reason}` : "";
 
   if (customer && actor !== "customer") {
     await safeCreateNotification({

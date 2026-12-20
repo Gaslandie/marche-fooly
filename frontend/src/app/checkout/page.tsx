@@ -22,12 +22,11 @@ import { redirect } from "next/navigation";
 import CheckoutForm from "@/components/checkout/CheckoutForm";
 import { getCurrentUser } from "@/lib/auth";
 import styles from "@/styles/checkout.module.css";
-import catalogStyles from "@/styles/catalog.module.css";
 
 export const metadata: Metadata = {
   title: "Finaliser ma commande",
   description:
-    "Complétez vos informations et choisissez votre mode de paiement pour finaliser votre achat sur Marché Fooly à Sangarédi.",
+    "Choisissez la livraison ou le retrait, vérifiez le total et confirmez votre commande.",
 };
 
 export const dynamic = "force-dynamic";
@@ -39,60 +38,17 @@ export default async function CheckoutPage() {
   }
 
   return (
-    <>
-      {/* ── Hero ──────────────────────────────────────────────────── */}
-      <section className={styles.checkoutHero}>
-        <div className="container">
-          <nav aria-label="Fil d'Ariane" className="mb-4">
-            <ol className="breadcrumb mb-0">
-              <li className="breadcrumb-item">
-                <Link href="/" className={styles.breadcrumbLink}>
-                  Accueil
-                </Link>
-              </li>
-              <li className="breadcrumb-item">
-                <Link href="/panier" className={styles.breadcrumbLink}>
-                  Panier
-                </Link>
-              </li>
-              <li
-                className={`breadcrumb-item active ${styles.breadcrumbCurrent}`}
-                aria-current="page"
-              >
-                Paiement
-              </li>
-            </ol>
-          </nav>
-
-          <div className="row align-items-center g-4 mf-page-heading">
-            <div className="col-lg-8">
-              <span className={catalogStyles.heroBadge}>
-                <i className="bi bi-bag-check" aria-hidden="true"></i>
-                Dernière étape
-              </span>
-              <h1 className={`${styles.checkoutTitle} mb-3`}>
-                Finaliser ma commande
-              </h1>
-              <p className="fs-5 mb-0" style={{ color: "rgba(255,255,255,0.75)" }}>
-                Renseignez vos informations et confirmez votre commande auprès des vendeurs locaux.
-              </p>
-            </div>
-            <div className="col-lg-4 text-center">
-              <Link href="/panier" className="btn btn-outline-light">
-                <i className="bi bi-arrow-left me-1" aria-hidden="true"></i>
-                Retour au panier
-              </Link>
-            </div>
-          </div>
+    <section className={styles.checkoutPage}>
+      <div className="container">
+        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <h1 className="h3 fw-bold mb-0 text-start">Finaliser ma commande</h1>
+          <Link href="/panier" className="btn btn-outline-dark">
+            <i className="bi bi-arrow-left me-1" aria-hidden="true"></i>
+            Retour au panier
+          </Link>
         </div>
-      </section>
-
-      {/* ── Checkout content ──────────────────────────────────────── */}
-      <section className={styles.checkoutPage}>
-        <div className="container">
-          <CheckoutForm user={user} />
-        </div>
-      </section>
-    </>
+        <CheckoutForm user={user} />
+      </div>
+    </section>
   );
 }

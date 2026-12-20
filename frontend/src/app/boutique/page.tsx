@@ -5,7 +5,6 @@ import ProductCard from "@/components/product/ProductCard";
 import ProductFilters from "@/components/product/ProductFilters";
 import ProductSort from "@/components/product/ProductSort";
 import { getCategories, getPublicProductsPage, toProductItem } from "@/lib/api";
-import { getSellerNavigationState } from "@/lib/sellerNavigation";
 import { publicMetadata } from "@/lib/seo";
 import styles from "@/styles/catalog.module.css";
 import type { ProductSortKey, ProductViewMode } from "@/types/catalog";
@@ -24,7 +23,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const metadata = publicMetadata(
     tail ? "/boutique?" + tail : "/boutique",
     "Boutique",
-    "Découvrez les produits disponibles sur Marché Fooly : téléphones, électroménager, mode, maison, accessoires et bonnes affaires à Sangarédi.",
+    "Parcourez les produits des vendeurs de Sangarédi. Filtrez par catégorie, prix et disponibilité.",
   );
   // Une recherche ou un filtre personnel ne crée pas une page Google supplémentaire.
   if (readParam(params.q)?.trim() || params.maxPrice || params.stock) {
@@ -70,13 +69,12 @@ export default async function BoutiquePage({ searchParams }: PageProps) {
   const page = pageNumber(params.page);
   const requested = Number(readParam(params.maxPrice));
   const validMax = Number.isSafeInteger(requested) && requested >= 0 ? requested : undefined;
-  const [data, apiCategories, sellerNavigation] = await Promise.all([
+  const [data, apiCategories] = await Promise.all([
     getPublicProductsPage({
       category, q: query, limit: 24, page, sort, bounds: 1,
       maxPrice: validMax, stock: stockOnly ? 1 : undefined,
     }),
     getCategories(),
-    getSellerNavigationState(),
   ]);
   const priceLimits = data.priceLimits ?? { min: 0, max: 0 };
   const maxPrice = Math.min(validMax ?? priceLimits.max, priceLimits.max);
@@ -98,12 +96,12 @@ export default async function BoutiquePage({ searchParams }: PageProps) {
       <div className={styles.shopHeading}>
         <h1>
           {query ? (
-            <>{count} résultat{count === 1 ? "" : "s"} pour « {query} »{categoryLabel && ` · ${categoryLabel}`}</>
+            <>{count} résultat{count > 1 ? "s" : ""} pour « {query} »{categoryLabel && ` · ${categoryLabel}`}</>
           ) : (
-            <>{categoryLabel || "Boutique"} <span>{count} produit{count === 1 ? "" : "s"}</span></>
+            <>{categoryLabel || "Boutique"} <span>{count} produit{count > 1 ? "s" : ""}</span></>
           )}
         </h1>
-        <Link href="/categories">Tous les rayons</Link>
+        <Link href="/categories">Toutes les catégories</Link>
       </div>
 
       <div className={styles.shopContent}>
@@ -119,8 +117,6 @@ export default async function BoutiquePage({ searchParams }: PageProps) {
           stockOnly={stockOnly}
           sort={sort}
           view={view}
-          sellerStatus={sellerNavigation.sellerStatus}
-          showSellerEntry={sellerNavigation.showSellerEntry}
         />
         <ProductSort sort={sort} view={view} />
 
@@ -136,14 +132,14 @@ export default async function BoutiquePage({ searchParams }: PageProps) {
               <h2>Aucun produit trouvé</h2>
               {matchingCategory ? (
                 <>
-                  <p>Ce nom correspond à un rayon. Vous pouvez consulter tous ses produits.</p>
+                  <p>Vous avez saisi le nom d’une catégorie.</p>
                   <Link className="btn btn-warning" href={`/boutique?category=${encodeURIComponent(matchingCategory.slug)}`}>
-                    Voir le rayon {matchingCategory.name}
+                    Voir la catégorie {matchingCategory.name}
                   </Link>
                 </>
               ) : (
                 <p>{categoryLabel && !query && !stockOnly && validMax === undefined
-                  ? "Ce rayon ne contient aucun article pour le moment."
+                  ? "Cette catégorie ne contient aucun article pour le moment."
                   : "Essayez un autre mot ou modifiez les filtres."}</p>
               )}
               <Link href="/boutique" className="btn btn-outline-dark">Voir toute la boutique</Link>

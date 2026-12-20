@@ -37,10 +37,10 @@ function NotificationCard({ item }: { item: NotificationItem }) {
       >
         <i className={notificationIcon(item.type)} aria-hidden="true"></i>
       </div>
-      <div className="flex-grow-1">
+      <div className="flex-grow-1 text-break">
         <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
           <h2 className="h6 fw-bold mb-0">{item.title}</h2>
-          {unread && <span className="badge text-bg-warning">Nouveau</span>}
+          {unread && <span className="badge text-bg-warning">Non lue</span>}
         </div>
         <p className="text-secondary mb-2">{item.message}</p>
         <p className="small text-secondary mb-0">{formatDate(item.createdAt)}</p>
@@ -50,7 +50,7 @@ function NotificationCard({ item }: { item: NotificationItem }) {
 
   return (
     <article className="border rounded-3 bg-white p-3 shadow-sm">
-      <div className="d-flex gap-3 align-items-start">
+      <div className="d-flex flex-column flex-md-row gap-3 align-items-start">
         {item.href ? (
           <Link href={item.href} className="d-flex gap-3 flex-grow-1">
             {content}
@@ -77,20 +77,14 @@ export default async function NotificationsPage({ searchParams }: ListProps) {
     <>
       <section className="py-4 py-lg-5" style={{ background: "var(--mf-light)" }}>
         <div className="container">
-          <div className="mf-heading-group mb-4">
-            <div>
-              <span className="badge text-bg-warning mb-3 mf-heading-label">Compte</span>
-              <h1 className="fw-black mb-2" style={{ fontWeight: 900 }}>
-                Notifications
-              </h1>
-              <p className="text-secondary mb-0">
-                Suivez les commandes, demandes vendeur et messages importants.
-              </p>
-            </div>
-            <NotificationActions
-              mode="all"
-              disabled={unreadCount === 0 || notifications.length === 0}
-            />
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <h1 className="h2 fw-bold mb-0">Notifications</h1>
+            {unreadCount > 0 && notifications.length > 0 && (
+              <div className="d-flex align-items-center flex-wrap gap-2">
+                <span>{unreadCount} non lue{unreadCount > 1 && "s"}</span>
+                <NotificationActions mode="all" />
+              </div>
+            )}
           </div>
         </div>
       </section>

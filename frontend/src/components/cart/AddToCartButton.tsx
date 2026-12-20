@@ -2,7 +2,7 @@
  * Composant: AddToCartButton (Client Component)
  *
  * Rôle du fichier :
- *   Bouton « Ajouter au panier » / « Acheter maintenant ». Utilise
+ *   Bouton « Ajouter au panier » / « Ajouter et voir le panier ». Utilise
  *   `useCart()` pour ajouter le produit au panier client. Gère le
  *   conflit mono-vendeur en demandant confirmation à l'utilisateur
  *   (vider le panier précédent), conformément à la règle métier (le
@@ -126,7 +126,9 @@ export default function AddToCartButton({
         ? "Panier mis à jour"
         : "Ajouté"
       : isBuyNow
-        ? "Acheter maintenant"
+        ? inCartQty > 0
+          ? "Mettre à jour et voir le panier"
+          : "Ajouter et voir le panier"
         : isUpdating
           ? "Mettre à jour le panier"
           : "Ajouter au panier";

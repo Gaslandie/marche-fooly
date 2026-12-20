@@ -26,7 +26,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getMySellerProfile, getSellerOrders } from "@/lib/seller";
 
 export const metadata: Metadata = {
-  title: "Mes commandes vendeur",
+  title: "Commandes reçues",
   description: "Suivez et gérez les commandes reçues sur Marché Fooly.",
 };
 

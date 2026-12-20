@@ -10,7 +10,7 @@
  *   Structure :
  *     - Quantité (label + QuantitySelector contrôlé)
  *     - « Ajouter au panier »      → <AddToCartButton variant="default">
- *     - « Acheter maintenant »     → <AddToCartButton variant="buy-now">
+ *     - « Ajouter et voir le panier »     → <AddToCartButton variant="buy-now">
  *     - « Ajouter aux favoris »    → API favoris user-owned
  *
  * Où il est utilisé :
@@ -67,41 +67,43 @@ export default function ProductBuyBox({ product }: Props) {
 
   return (
     <>
-      {/* Quantité + Ajouter au panier */}
-      <div className="d-flex flex-column flex-sm-row align-items-sm-center gap-2 mb-2">
-        <div className="d-flex align-items-center justify-content-between gap-2">
-          <span className="fw-semibold">Quantité</span>
-          <QuantitySelector value={quantity} onChange={setDraft} max={max} />
+      {product.inStock && (
+        <div className="d-flex flex-column flex-sm-row align-items-sm-center gap-2 mb-2">
+          <div className="d-flex align-items-center justify-content-between gap-2">
+            <span className="fw-semibold">Quantité</span>
+            <QuantitySelector value={quantity} onChange={setDraft} max={max} />
+          </div>
+          <div className="flex-grow-1">
+            <AddToCartButton
+              product={product}
+              quantity={quantity}
+              mode="set"
+              onAdded={() => setDraft(null)}
+            />
+          </div>
         </div>
-        <div className="flex-grow-1">
-          <AddToCartButton
-            product={product}
-            quantity={quantity}
-            mode="set"
-            onAdded={() => setDraft(null)}
-          />
-        </div>
-      </div>
+      )}
 
-      {inCartQty > 0 && (
+      {product.inStock && inCartQty > 0 && (
         <p className="text-secondary small mb-3">
           <i className="bi bi-cart-check me-1" aria-hidden="true"></i>
-          Déjà dans votre panier : {inCartQty}. Le nombre choisi ci-dessus
-          remplacera cette quantité.
+          Quantité dans le panier × {inCartQty}. Toute modification remplace cette quantité.
         </p>
       )}
 
-      {/* Acheter maintenant + Ajouter aux favoris */}
+      {/* Ajouter et voir le panier + Ajouter aux favoris */}
       <div className="d-grid gap-2 d-sm-flex mb-2">
-        <div className="flex-fill">
-          <AddToCartButton
-            product={product}
-            quantity={quantity}
-            variant="buy-now"
-            mode="set"
-            onAdded={() => setDraft(null)}
-          />
-        </div>
+        {product.inStock && (
+          <div className="flex-fill">
+            <AddToCartButton
+              product={product}
+              quantity={quantity}
+              variant="buy-now"
+              mode="set"
+              onAdded={() => setDraft(null)}
+            />
+          </div>
+        )}
         <FavoriteToggleButton
           productId={product.productId}
           className="btn btn-outline-dark flex-fill"

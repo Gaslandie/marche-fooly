@@ -58,7 +58,7 @@ export type SellerStatusTransition = {
  */
 const SELLER_TRANSITIONS: Record<string, SellerStatusTransition[]> = {
   pending: [
-    { target: "confirmed", label: "Confirmer", intent: "advance" },
+    { target: "confirmed", label: "Confirmer la commande", intent: "advance" },
     { target: "cancelled", label: "Annuler", intent: "cancel" },
   ],
   confirmed: [
@@ -66,7 +66,7 @@ const SELLER_TRANSITIONS: Record<string, SellerStatusTransition[]> = {
     { target: "cancelled", label: "Annuler", intent: "cancel" },
   ],
   preparing: [
-    { target: "shipped", label: "Expédier", intent: "advance" },
+    { target: "shipped", label: "Marquer comme expédiée", intent: "advance" },
     { target: "cancelled", label: "Annuler", intent: "cancel" },
   ],
   shipped: [
@@ -85,8 +85,16 @@ const SELLER_TRANSITIONS: Record<string, SellerStatusTransition[]> = {
  */
 export function getSellerStatusTransitions(
   status: string,
+  pickup = false,
 ): SellerStatusTransition[] {
-  return SELLER_TRANSITIONS[status] ?? [];
+  const actions = SELLER_TRANSITIONS[status] ?? [];
+  if (!pickup) return actions;
+  // Les étapes enregistrées restent les mêmes pour les deux modes de réception.
+  return actions.map((action) => {
+    if (action.target === "shipped") return { ...action, label: "Signaler que la commande est prête" };
+    if (action.target === "delivered") return { ...action, label: "Confirmer le retrait par le client" };
+    return action;
+  });
 }
 
 /**
@@ -111,7 +119,7 @@ export function isCustomerCancellable(status: string): boolean {
 
 /** Libellés français des 6 statuts backend. */
 export const ORDER_STATUS_LABEL: Record<string, string> = {
-  pending: "En attente",
+  pending: "En attente de confirmation",
   confirmed: "Confirmée",
   preparing: "En préparation",
   shipped: "Expédiée",
@@ -130,7 +138,9 @@ export const ORDER_STATUS_CLASS: Record<string, string> = {
 };
 
 /** Libellé d'un statut (fallback = code brut si inconnu). */
-export function orderStatusLabel(status: string): string {
+export function orderStatusLabel(status: string, pickup = false): string {
+  if (pickup && status === "shipped") return "Prête à retirer";
+  if (pickup && status === "delivered") return "Retirée";
   return ORDER_STATUS_LABEL[status] ?? status;
 }
 
@@ -147,27 +157,27 @@ const FLOW_STEPS: Record<
   pending: {
     icon: "bi bi-check-circle-fill",
     label: "Commande passée",
-    description: "Votre commande a été enregistrée.",
+    description: "Commande enregistrée.",
   },
   confirmed: {
     icon: "bi bi-clipboard-check",
     label: "Confirmée",
-    description: "Le vendeur a confirmé votre commande.",
+    description: "Le vendeur a accepté la commande.",
   },
   preparing: {
     icon: "bi bi-box-seam",
     label: "En préparation",
-    description: "Le vendeur prépare votre colis.",
+    description: "Le vendeur prépare les articles.",
   },
   shipped: {
     icon: "bi bi-truck",
     label: "Expédiée",
-    description: "Votre commande est en route.",
+    description: "La commande est en route.",
   },
   delivered: {
     icon: "bi bi-house-check",
     label: "Livrée",
-    description: "Commande livrée. Merci de votre confiance !",
+    description: "Le client a reçu sa commande.",
   },
 };
 
@@ -180,13 +190,26 @@ const FLOW_STEPS: Record<
  *   sont `pending`.
  * - Statut « cancelled » : timeline dédiée (passée -> annulée).
  */
-export function buildOrderTimeline(status: string): TimelineStep[] {
+const PICKUP_STEPS = {
+  shipped: {
+    icon: "bi bi-shop",
+    label: orderStatusLabel("shipped", true),
+    description: "La commande est prête chez le vendeur.",
+  },
+  delivered: {
+    icon: "bi bi-bag-check",
+    label: orderStatusLabel("delivered", true),
+    description: "Le client a retiré sa commande.",
+  },
+};
+
+export function buildOrderTimeline(status: string, pickup = false): TimelineStep[] {
   if (status === "cancelled") {
     return [
       {
         icon: "bi bi-check-circle-fill",
         label: "Commande passée",
-        description: "Votre commande avait été enregistrée.",
+        description: "Commande enregistrée.",
         state: "done",
       },
       {
@@ -205,7 +228,9 @@ export function buildOrderTimeline(status: string): TimelineStep[] {
   const isDelivered = status === "delivered";
 
   return ORDER_STATUS_FLOW.map((step, index) => {
-    const meta = FLOW_STEPS[step];
+    const meta = pickup && (step === "shipped" || step === "delivered")
+      ? PICKUP_STEPS[step]
+      : FLOW_STEPS[step];
     let state: TimelineStep["state"];
     if (index < safeIndex) {
       state = "done";
@@ -214,6 +239,6 @@ export function buildOrderTimeline(status: string): TimelineStep[] {
     } else {
       state = "pending";
     }
-    return { ...meta, state };
+    return { ...meta, state, description: state === "pending" ? "Étape à venir" : meta.description };
   });
 }

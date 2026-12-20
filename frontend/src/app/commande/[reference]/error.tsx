@@ -49,7 +49,7 @@ export default function CommandeError({ error, reset }: Props) {
             Réessayer
           </button>
           <Link href="/commandes" className="btn btn-outline-dark">
-            Voir mes commandes
+            Voir mes achats
           </Link>
         </div>
       </div>

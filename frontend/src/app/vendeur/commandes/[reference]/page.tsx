@@ -66,7 +66,7 @@ export default async function VendeurCommandeDetailPage({ params }: PageProps) {
   if (!order) notFound();
 
   const isPickup = order.fulfillmentMethod === "seller_pickup";
-  const timeline = buildOrderTimeline(order.status);
+  const timeline = buildOrderTimeline(order.status, isPickup);
   const dateValue = order.placedAt || order.createdAt;
   const paymentLabel = PAYMENT_LABEL[order.paymentMethod] ?? order.paymentMethod;
   const fulfillmentLabel =
@@ -80,7 +80,7 @@ export default async function VendeurCommandeDetailPage({ params }: PageProps) {
             <Link href="/vendeur">Espace vendeur</Link>
           </li>
           <li className="breadcrumb-item">
-            <Link href="/vendeur/commandes">Commandes</Link>
+            <Link href="/vendeur/commandes">Commandes reçues</Link>
           </li>
           <li className="breadcrumb-item active" aria-current="page">
             {order.reference}
@@ -105,7 +105,7 @@ export default async function VendeurCommandeDetailPage({ params }: PageProps) {
           className={`badge rounded-pill bg-${orderStatusClass(order.status)} align-self-center`}
           style={{ fontSize: "0.85rem" }}
         >
-          {orderStatusLabel(order.status)}
+          {orderStatusLabel(order.status, isPickup)}
         </span>
       </div>
 
@@ -146,7 +146,7 @@ export default async function VendeurCommandeDetailPage({ params }: PageProps) {
                   <div className="fw-semibold">{item.productName}</div>
                   <div className="text-secondary small">
                     Quantité&nbsp;: {item.quantity}
-                    {item.sku ? ` · SKU ${item.sku}` : ""}
+                    {item.sku ? ` · Code produit ${item.sku}` : ""}
                   </div>
                 </div>
                 <div className="text-end">
@@ -165,7 +165,7 @@ export default async function VendeurCommandeDetailPage({ params }: PageProps) {
               <span>{formatPrice(order.subtotalAmount, order.currency)}</span>
             </div>
             <div className="d-flex justify-content-between">
-              <span>Frais de livraison</span>
+              <span>{isPickup ? "Retrait en boutique" : "Frais de livraison"}</span>
               <span>
                 {order.deliveryFee > 0
                   ? formatPrice(order.deliveryFee, order.currency)
@@ -217,11 +217,12 @@ export default async function VendeurCommandeDetailPage({ params }: PageProps) {
           <div className="bg-white rounded-3 shadow-sm p-4 mb-4">
             <h2 className="h6 fw-bold mb-3">
               <i className="bi bi-arrow-repeat me-2" aria-hidden="true"></i>
-              Changer le statut
+              {order.status === "delivered" || order.status === "cancelled" ? "Suivi terminé" : "Mettre à jour la commande"}
             </h2>
             <OrderStatusActions
               reference={order.reference}
               status={order.status}
+              pickup={isPickup}
               customerPhone={order.customerPhone}
             />
           </div>
@@ -229,7 +230,7 @@ export default async function VendeurCommandeDetailPage({ params }: PageProps) {
           <div className="bg-white rounded-3 shadow-sm p-4 mb-4">
             <h2 className="h6 fw-bold mb-3">
               <i className="bi bi-person me-2" aria-hidden="true"></i>
-              Client
+              Téléphone du client
             </h2>
             <p className="mb-0">
               <i className="bi bi-telephone me-1" aria-hidden="true"></i>
@@ -239,8 +240,8 @@ export default async function VendeurCommandeDetailPage({ params }: PageProps) {
 
           <div className="bg-white rounded-3 shadow-sm p-4 mb-4">
             <h2 className="h6 fw-bold mb-3">
-              <i className="bi bi-truck me-2" aria-hidden="true"></i>
-              {isPickup ? "Retrait" : "Livraison"}
+              <i className={isPickup ? "bi bi-shop me-2" : "bi bi-truck me-2"} aria-hidden="true"></i>
+              Mode de réception
             </h2>
             <p className="mb-2">
               <strong>{fulfillmentLabel}</strong>

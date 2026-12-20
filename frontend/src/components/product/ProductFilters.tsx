@@ -3,10 +3,8 @@
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import styles from "@/styles/catalog.module.css";
-import { getSellerCta, hasSellerProfileStatus } from "@/lib/sellerCta";
 import { formatPrice } from "@/utils/formatPrice";
 import type { CategoryItem } from "@/types/catalog";
-import type { SellerCtaStatus } from "@/lib/sellerCta";
 
 type ProductFiltersProps = {
   categories: CategoryItem[];
@@ -19,8 +17,6 @@ type ProductFiltersProps = {
   stockOnly: boolean;
   sort?: string;
   view?: string;
-  sellerStatus: SellerCtaStatus;
-  showSellerEntry: boolean;
 };
 
 export default function ProductFilters({
@@ -34,14 +30,10 @@ export default function ProductFilters({
   stockOnly,
   sort,
   view,
-  sellerStatus,
-  showSellerEntry,
 }: ProductFiltersProps) {
   const filtersId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const [rangeValue, setRangeValue] = useState(String(maxPrice));
-  const sellerCta = getSellerCta(sellerStatus);
-  const hasSellerStatus = hasSellerProfileStatus(sellerStatus);
 
   const showCounts = !query && !stockOnly && maxPrice === maxPriceLimit;
   const showCategory = (category: CategoryItem) => category.productCount > 0 || category.slug === selectedCategory;
@@ -114,13 +106,13 @@ export default function ProductFilters({
                 className={styles.categoryFilterLink}
                 aria-current={!selectedCategory ? "page" : undefined}
               >
-                <span>Tous les rayons</span>
+                <span>Toutes les catégories</span>
                 {showCounts && <span className={styles.filterCount}>{totalProducts}</span>}
               </Link>
               {categories.filter(showCategory).map(categoryLink)}
               {otherCategories.length > 0 && (
                 <details>
-                  <summary>Rayons sans article ({otherCategories.length})</summary>
+                  <summary>Catégories sans article ({otherCategories.length})</summary>
                   {otherCategories.map(categoryLink)}
                 </details>
               )}
@@ -135,7 +127,7 @@ export default function ProductFilters({
 
             {maxPriceLimit > minPriceLimit && (
               <div className={styles.filterGroup}>
-                <h3>Budget</h3>
+                <h3>Prix maximum</h3>
                 <div className={styles.priceRangeBox}>
                   <div className={styles.rangeValues}>
                     <span>{formatPrice(minPriceLimit, "GNF")}</span>
@@ -150,7 +142,7 @@ export default function ProductFilters({
                     name="maxPrice"
                     value={rangeValue}
                     onChange={(event) => setRangeValue(event.target.value)}
-                    aria-label="Budget maximum"
+                    aria-label="Prix maximum"
                     aria-valuetext={formatPrice(Number(rangeValue), "GNF")}
                   />
                 </div>
@@ -173,23 +165,6 @@ export default function ProductFilters({
               </button>
             </div>
           </form>
-
-          {showSellerEntry && (
-            <div className={styles.sellerMiniCard}>
-              <h3 className="mf-card-heading">
-                <i className={sellerCta.icon} aria-hidden="true"></i>
-                <span>{hasSellerStatus ? "Votre espace vendeur" : "Vous vendez aussi ?"}</span>
-              </h3>
-              <p className={styles.filtersMeta}>
-                {hasSellerStatus
-                  ? "Suivez votre boutique, votre demande ou vos commandes."
-                  : "Créez votre boutique et touchez les clients de Sangarédi."}
-              </p>
-              <Link href={sellerCta.href} className="btn btn-outline-dark btn-sm w-100 fw-semibold">
-                {sellerCta.label}
-              </Link>
-            </div>
-          )}
         </section>
       </div>
     </>

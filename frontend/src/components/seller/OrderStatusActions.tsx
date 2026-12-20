@@ -46,6 +46,7 @@ type Props = {
   status: string;
   /** Téléphone du client, pour l'appel direct après une annulation. */
   customerPhone?: string;
+  pickup: boolean;
 };
 
 type Feedback = { kind: "success" | "error"; message: string };
@@ -65,9 +66,10 @@ export default function OrderStatusActions({
   reference,
   status,
   customerPhone = "",
+  pickup,
 }: Props) {
   const router = useRouter();
-  const transitions = getSellerStatusTransitions(status);
+  const transitions = getSellerStatusTransitions(status, pickup);
   const [pendingTarget, setPendingTarget] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   // Transition « annuler » en attente de confirmation dans le dialogue.
@@ -88,8 +90,7 @@ export default function OrderStatusActions({
       <div className="alert alert-warning py-2 px-3 small mt-3 mb-0">
         <p className="mb-2">
           <i className="bi bi-telephone me-1" aria-hidden="true"></i>
-          Prévenez le client de vive voix : il a reçu le motif, mais un appel
-          évite les malentendus.
+          Vous pouvez appeler le client pour lui expliquer l’annulation.
         </p>
         <a href={`tel:${telHref}`} className="btn btn-dark btn-sm fw-bold">
           <i className="bi bi-telephone-fill me-1" aria-hidden="true"></i>
@@ -105,7 +106,7 @@ export default function OrderStatusActions({
       <div>
         <p className="text-secondary small mb-0">
           <i className="bi bi-check2-circle me-1" aria-hidden="true"></i>
-          Aucune action disponible pour ce statut.
+          Cette commande est terminée. Son statut ne peut plus être modifié.
         </p>
         {callClientBlock}
       </div>
@@ -176,7 +177,7 @@ export default function OrderStatusActions({
       return;
     }
 
-    setFeedback({ kind: "success", message: body?.message ?? "Statut mis à jour." });
+    setFeedback({ kind: "success", message: isCancel ? "Commande annulée." : "Statut mis à jour." });
     setPendingTarget(null);
     if (isCancel) setJustCancelled(true);
     router.refresh();

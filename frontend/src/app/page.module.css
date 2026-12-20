@@ -43,14 +43,14 @@
   font-size: clamp(0.92rem, 1.3vw, 1.05rem);
 }
 
-.actions, .heading, .seller, .help {
+.actions, .heading, .help {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
 }
 
-.heading, .seller {
+.heading {
   justify-content: space-between;
 }
 
@@ -62,7 +62,7 @@
   text-underline-offset: 0.22em;
 }
 
-.actions > a, .heading > a, .help > a, .seller > a {
+.actions > a, .heading > a, .help > a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -87,18 +87,6 @@
 
 .heading > a:hover, .actions > a + a:hover, .help > a:hover {
   text-decoration: underline;
-}
-
-.seller {
-  margin-top: 2.5rem;
-  background: #f8f9fb;
-  padding: clamp(1rem, 3vw, 2rem);
-  border-radius: 16px;
-}
-
-.seller > div {
-  flex: 1 1 24rem;
-  max-width: 42rem;
 }
 
 .help {

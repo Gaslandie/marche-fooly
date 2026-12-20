@@ -42,7 +42,7 @@
   padding-block: clamp(1rem, 2vw, 2rem) 3rem;
 }
 
-.shopHeading, .categoryHelp {
+.shopHeading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -69,7 +69,7 @@
   margin-left: 0.4rem;
 }
 
-.shopHeading a, .categoryHelp > a:last-child {
+.shopHeading a {
   color: var(--mf-orange-text);
   font-size: 0.9rem;
   font-weight: 650;
@@ -78,7 +78,7 @@
   min-height: 44px;
 }
 
-.shopHeading a:hover, .categoryHelp a:hover, .productTitle a:hover {
+.shopHeading a:hover, .productTitle a:hover {
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
@@ -159,7 +159,7 @@
   margin: 0;
 }
 
-.filterGroup, .sellerMiniCard {
+.filterGroup {
   padding-top: 1rem;
   margin-top: 1rem;
   border-top: 1px solid var(--mf-border);
@@ -180,7 +180,7 @@
 }
 
 .filterCount { font-weight: 700; }
-.categoryFilterList summary, .filtersMeta, .categoryRow p {
+.categoryFilterList summary, .categoryRow p {
   color: var(--mf-muted);
   font-size: 0.85rem;
 }
@@ -194,8 +194,6 @@
 .priceRangeBox input { min-height: 36px; }
 .formCheck label { cursor: pointer; }
 .filterActions button { min-height: 44px; font-size: 0.9rem; }
-.sellerMiniCard h3 { font-size: 0.95rem; }
-.sellerMiniCard .filtersMeta { text-align: center; }
 
 .productGrid, .productList, .categories {
   display: grid;
@@ -367,7 +365,6 @@
 .categoryRow span { font-size: 0.85rem; color: var(--mf-orange-text); font-weight: 600; }
 .otherCategories { margin-top: 1.5rem; }
 .otherCategories summary { min-height: 44px; font-weight: 600; color: var(--mf-muted); }
-.categoryHelp { justify-content: flex-start; margin-block: 2rem 0; }
 
 @media (min-width: 22rem) {
   .productGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

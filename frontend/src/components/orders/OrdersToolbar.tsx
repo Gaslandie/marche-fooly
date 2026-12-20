@@ -34,13 +34,14 @@ export default function OrdersToolbar({
           className="form-select form-select-sm"
           name="status"
           defaultValue={status}
-          style={{ width: "auto", borderRadius: "10px" }}
+          style={{ width: "auto", maxWidth: "100%", borderRadius: "10px" }}
           aria-label="Filtrer par statut"
         >
           <option value="">Tous les statuts</option>
           {ORDER_STATUS_FLOW.map((s) => (
             <option key={s} value={s}>
-              {ORDER_STATUS_LABEL[s]}
+              {s === "shipped" ? "Expédiée ou prête à retirer"
+                : s === "delivered" ? "Livrée ou retirée" : ORDER_STATUS_LABEL[s]}
             </option>
           ))}
           <option value="cancelled">{ORDER_STATUS_LABEL.cancelled}</option>

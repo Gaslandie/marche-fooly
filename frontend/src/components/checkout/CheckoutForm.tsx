@@ -24,11 +24,11 @@ function normalizeGuineaPhone(value: string): string | null {
  */
 function buildSteps(mode: Mode) {
   return [
-    { icon: "bi bi-person", label: "Informations" },
-    { icon: "bi bi-credit-card", label: "Réception" },
+    { icon: "bi bi-person", label: "Contact" },
+    { icon: "bi bi-bag", label: "Réception" },
     mode === "pickup"
-      ? { icon: "bi bi-bag-check", label: "Confirmation" }
-      : { icon: "bi bi-truck", label: "Livraison" },
+      ? { icon: "bi bi-bag-check", label: "Retrait" }
+      : { icon: "bi bi-truck", label: "Adresse" },
   ];
 }
 
@@ -77,9 +77,9 @@ export default function CheckoutForm({ user }: Props) {
         <p className="text-secondary mb-3">
           Ajoutez au moins un produit pour pouvoir passer commande.
         </p>
-        <Link href="/panier" className="btn btn-outline-dark">
+        <Link href="/boutique" className="btn btn-outline-dark">
           <i className="bi bi-arrow-left me-1" aria-hidden="true"></i>
-          Retour au panier
+          Voir la boutique
         </Link>
       </div>
     );
@@ -231,16 +231,12 @@ export default function CheckoutForm({ user }: Props) {
             <h2 ref={stepTitleRef} tabIndex={-1} className={styles.sectionTitle}>Vos informations</h2>
             <p className="text-secondary small mb-4">
               Vous commandez en tant que <strong>{user.firstName} {user.lastName}</strong>
-              {" · "}{user.email}. Pour modifier ces informations, rendez-vous dans{" "}
-              <Link href="/mon-compte" className="text-decoration-none fw-semibold">
-                Mon compte
-              </Link>
-              .
+              {" · "}{user.email}.
             </p>
             <div className="row g-3">
               <div className="col-12">
                 <label className={styles.inputLabel} htmlFor="telephone">
-                  Téléphone de contact
+                  Téléphone pour cette commande
                 </label>
                 <input
                   id="telephone"
@@ -256,7 +252,7 @@ export default function CheckoutForm({ user }: Props) {
                   required
                   disabled={submitting}
                 />
-                <p className="form-text mb-0">9 chiffres. +224 est facultatif.</p>
+                <p className="form-text mb-0">Le vendeur utilisera ce numéro pour vous joindre. Saisissez 9 chiffres, avec ou sans +224.</p>
               </div>
             </div>
           </div>
@@ -357,8 +353,7 @@ export default function CheckoutForm({ user }: Props) {
             <h2 ref={stepTitleRef} tabIndex={-1} className={styles.sectionTitle}>Récapitulatif du retrait</h2>
             <p className="text-secondary mb-0">
               <i className="bi bi-shop me-2" aria-hidden="true"></i>
-              Vous retirez votre commande directement chez le vendeur et payez
-              sur place. Aucune adresse de livraison n&apos;est nécessaire.
+              Vous paierez sur place chez <strong>{lines[0].vendor}</strong>. Attendez la mention « Prête à retirer » avant de vous déplacer.
             </p>
           </div>
         )}
@@ -367,7 +362,7 @@ export default function CheckoutForm({ user }: Props) {
         {step === 2 && (
           <div className={styles.formCard}>
             <label className={styles.inputLabel} htmlFor="note">
-              Note pour le vendeur (optionnel)
+              Note pour le vendeur (facultative)
             </label>
             <textarea
               id="note"
@@ -391,9 +386,9 @@ export default function CheckoutForm({ user }: Props) {
             pouvoir exiger celle-ci à l'étape suivante si livraison). */}
         {step === 1 && (
           <div className={styles.formCard}>
-            <h2 ref={stepTitleRef} tabIndex={-1} className={styles.sectionTitle}>Mode de réception et paiement</h2>
+            <h2 ref={stepTitleRef} tabIndex={-1} className={styles.sectionTitle}>Comment souhaitez-vous recevoir votre commande ?</h2>
 
-            {/* Option 1 : Livraison + paiement à la livraison */}
+            {/* Option 1 : Livraison à domicile */}
             <div
               role="button"
               aria-pressed={mode === "delivery"}
@@ -411,9 +406,10 @@ export default function CheckoutForm({ user }: Props) {
                 <i className="bi bi-cash-stack" aria-hidden="true"></i>
               </div>
               <div>
-                <div className={styles.paymentLabel}>Livraison + paiement à la livraison</div>
+                <div className={styles.paymentLabel}>Livraison à domicile</div>
                 <p className={styles.paymentDesc}>
-                  Vous payez en espèces à la réception de votre commande.
+                  {quote && (quote.deliveryFee > 0 ? `Frais de livraison de ${formatPrice(quote.deliveryFee, "GNF")}. ` : "Livraison gratuite. ")}
+                  Paiement en espèces à la livraison.
                 </p>
               </div>
               <div className="ms-auto">
@@ -441,7 +437,7 @@ export default function CheckoutForm({ user }: Props) {
               <div>
                 <div className={styles.paymentLabel}>Retrait en boutique</div>
                 <p className={styles.paymentDesc}>
-                  Vous retirez et payez directement chez le vendeur.
+                  Retrait gratuit. Vous payez chez le vendeur.
                 </p>
               </div>
               <div className="ms-auto">
@@ -465,7 +461,7 @@ export default function CheckoutForm({ user }: Props) {
           </div>
         )}
 
-        <div className="d-flex gap-3 mt-2">
+        <div className="d-flex flex-wrap gap-2 mt-2">
           {step > 0 && (
             <button
               type="button"
@@ -496,7 +492,7 @@ export default function CheckoutForm({ user }: Props) {
               </>
             ) : step < steps.length - 1 ? (
               <>
-                Continuer
+                {step === 0 ? "Choisir le mode de réception" : mode === "delivery" ? "Indiquer mon adresse" : "Vérifier le retrait"}
                 <i className="bi bi-arrow-right ms-1" aria-hidden="true"></i>
               </>
             ) : (
@@ -510,7 +506,7 @@ export default function CheckoutForm({ user }: Props) {
       </form>
       </div>
       <div className="col-lg-4">
-        <OrderSummary pickup={mode === "pickup"} />
+        <OrderSummary pickup={step > 0 && mode === "pickup"} choosing={step === 0} />
       </div>
     </div>
   );

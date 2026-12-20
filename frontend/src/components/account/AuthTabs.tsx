@@ -151,6 +151,15 @@ export default function AuthTabs() {
       ? requestedReturn
       : "/mon-compte";
 
+  const reason = returnPath === "/checkout" ? "pour finaliser votre commande"
+    : returnPath === "/devenir-vendeur" ? "pour demander l’ouverture de votre boutique"
+    : returnPath === "/favoris" ? "pour retrouver vos favoris"
+    : returnPath === "/notifications" ? "pour consulter vos notifications"
+    : returnPath === "/commandes" ? "pour suivre vos achats"
+    : returnPath === "/boutique" ? "pour retrouver la boutique"
+    : returnPath.startsWith("/produit/") ? "pour retrouver ce produit et l’ajouter à vos favoris"
+    : "pour accéder à votre compte";
+
   /** Redirige vers la destination locale et force la relecture serveur. */
   function goToAccount(accountId?: string) {
     // Seul le compte qui vient de se connecter récupère le panier de
@@ -288,9 +297,8 @@ export default function AuthTabs() {
 
       {/* Login panel */}
         <div className={styles.tabPanel} role="tabpanel" hidden={tab !== "login"} id={`${tabsId}-login-panel`} aria-labelledby={`${tabsId}-login-tab`}>
-          <h2 className="h5 fw-bold mb-1">Bon retour sur Marché Fooly</h2>
           <p className="text-secondary mb-4" style={{ fontSize: "0.875rem" }}>
-            Connectez-vous pour accéder à vos commandes et favoris.
+            Connectez-vous {reason}.
           </p>
 
           <form onSubmit={handleLogin} noValidate>
@@ -400,7 +408,7 @@ export default function AuthTabs() {
         <div className={styles.tabPanel} role="tabpanel" hidden={tab !== "register"} id={`${tabsId}-register-panel`} aria-labelledby={`${tabsId}-register-tab`}>
           <h2 className="h5 fw-bold mb-1">Créer un compte Marché Fooly</h2>
           <p className="text-secondary mb-4" style={{ fontSize: "0.875rem" }}>
-            Rejoignez la marketplace locale de Sangarédi.
+            Créez un compte {reason}.
           </p>
 
           <form onSubmit={handleRegister} noValidate>

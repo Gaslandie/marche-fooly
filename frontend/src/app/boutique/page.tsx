@@ -123,8 +123,8 @@ export default async function BoutiquePage({ searchParams }: PageProps) {
         <div className={styles.results}>
           {filteredProducts.length > 0 ? (
             <div className={view === "list" ? styles.productList : styles.productGrid}>
-              {filteredProducts.map((product) => (
-                <ProductCard key={product.productId} product={product} view={view} headingLevel="h2" />
+              {filteredProducts.map((product, index) => (
+                <ProductCard key={product.productId} product={product} view={view} headingLevel="h2" catalogIndex={index} />
               ))}
             </div>
           ) : (

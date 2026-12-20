@@ -182,6 +182,12 @@ test("photos privées : propriétaire, équipe, autre compte, publication et ré
   assert.ok(Number(small.headers.get("content-length")) < Number(standard.headers.get("content-length")));
   const conditional = { headers: { "If-None-Match": small.headers.get("etag") } };
   assert.equal((await fetch(smallUrl, conditional)).status, 304);
+  const mediumUrl = `${thumbUrl}&w=384`;
+  const medium = await fetch(mediumUrl, conditional);
+  assert.equal(medium.status, 200);
+  assert.deepEqual(await dimensions(medium), [384, 230, "webp"]);
+  assert.notEqual(medium.headers.get("etag"), small.headers.get("etag"));
+  assert.equal((await fetch(smallUrl, conditional)).status, 304);
   assert.deepEqual(await dimensions(await fetch(`${thumbUrl}&w=200`)), [480, 288, "webp"]);
   assert.deepEqual(await dimensions(await fetch(`${url}&w=320`)), [1200, 720, "webp"]);
   const privateThumb = await fetch(smallUrl, { headers: { Authorization: `Bearer ${tokens[0]}` } });
@@ -199,6 +205,7 @@ test("photos privées : propriétaire, équipe, autre compte, publication et ré
   assert.equal((await get(null)).status, 200, "fichier MongoDB 7 avec mimeType dans metadata");
   profile.status = "suspended";
   assert.equal((await fetch(smallUrl, conditional)).status, 401, "le cache de vignettes respecte la suspension");
+  assert.equal((await fetch(mediumUrl)).status, 401);
   assert.equal((await get(null)).status, 401, "la suspension retire aussi les images du catalogue public");
   profile.status = "approved";
   product.status = "out_of_stock";

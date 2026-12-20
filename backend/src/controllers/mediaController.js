@@ -88,10 +88,8 @@ const getProductImage = async (req, res, next) => {
     }
     const privateResponse = !isPublic || Boolean(req.headers.authorization);
 
-    const preview = !privateResponse && req.query.w === "320"
-      ? await getSmallPublicThumb(bucket, file)
-      : null;
-    const etag = preview ? `"${preview.contentHash}-thumb-320"` : buildEtag(file);
+    const preview = privateResponse ? null : await getSmallPublicThumb(bucket, file, req.query.w);
+    const etag = preview ? `"${preview.contentHash}-thumb-${req.query.w}"` : buildEtag(file);
     const lastModified = file.uploadDate
       ? new Date(file.uploadDate).toUTCString()
       : new Date().toUTCString();

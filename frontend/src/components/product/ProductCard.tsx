@@ -33,6 +33,7 @@ export default function ProductCard({ product, view = "grid", catalogIndex, medi
             src={image}
             alt=""
             className={styles.productImage}
+            deferUntilNear={catalogIndex !== undefined && catalogIndex >= 6}
             loading={eager ? "eager" : "lazy"}
             fetchPriority={catalogIndex === 0 ? "high" : undefined}
             decoding="async"
